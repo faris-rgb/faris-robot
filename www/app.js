@@ -69,7 +69,7 @@ function renderTaken() {
   el.innerHTML = aan.map(p => { const t = taken.filter(x => x.project_slug === p.slug && !x.verwijderd).sort(sorteer), o = t.filter(x => !x.klaar), af = t.filter(x => x.klaar);
     return `<h3 class="pname">${esc(p.naam)}</h3><ul>${o.map(x => rij(x, v)).join('') || '<li><span class="meta">Niks meer open 🎉</span></li>'}</ul>` +
       (af.length ? `<p class="afkop">Afgerond (${af.length})</p><ul class="afl">${af.map(x => rij(x, v)).join('')}</ul>` : ''); }).join('') +
-    `<form class="add card" id="taakform"><select name="project" class="wide" aria-label="Project">${projecten.map(p => `<option value="${esc(p.slug)}">${esc(p.naam)}</option>`).join('')}</select>
+    `<form class="add card" id="taakform"><select name="project" class="wide" aria-label="Project">${projecten.map(p => `<option value="${esc(p.slug)}"${p.slug === 'prive' ? ' selected' : ''}>${esc(p.naam)}</option>`).join('')}</select>
      <input name="titel" class="wide" placeholder="Nieuwe taak" aria-label="Nieuwe taak" maxlength="140" required>
      <input type="date" name="deadline" aria-label="Datum"><input type="time" name="tijd" aria-label="Tijd">
      <button class="btn wide">Taak toevoegen</button></form>`;
@@ -90,7 +90,13 @@ async function laad() {
   if (!sb || !user) return;
   const [p, t] = await Promise.all([sb.from('projecten').select('*'), sb.from('taken').select('*')]);
   if (p.error || t.error) { fout(p.error || t.error); return; }
-  projecten = p.data; taken = t.data; statusEl.textContent = ''; render(); plan();
+  projecten = p.data; taken = t.data; statusEl.textContent = '';
+  if (!projecten.some(x => x.slug === 'prive') && !laad.bezig) { laad.bezig = true;
+    const r = await sb.from('projecten').insert({ slug: 'prive', naam: 'Privé', bijgewerkt: vandaag() }); laad.bezig = false;
+    if (!r.error) return laad(); }
+  const bekend = new Set(projecten.map(x => x.slug));
+  for (const x of taken) if (!bekend.has(x.project_slug)) x.project_slug = 'prive'; // losse taken horen bij Privé
+  render(); plan();
 }
 async function doe(q) { const r = await q; if (r.error) { fout(r.error); return false; } await laad(); return true; }
 

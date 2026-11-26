@@ -7,6 +7,7 @@ Mijn takenlijst staat in mijn eigen Robot-app (telefoon en laptop). Jij (Claude)
 Tabellen:
 - projecten: slug (projectnaam in kleine letters met streepjes, bijv. "faris-zagdoud"), naam, kijkt (true/false), bijgewerkt (datum), user_id
 - taken: project_slug, titel, deadline (datum of null), tijd (UU:MM of null), klaar (true/false), verwijderd (true/false), bron (titel van de chat), user_id
+Taken die bij geen project horen, krijgen project_slug "prive" (project "Privé").
 Gebruik voor user_id altijd: (select id from auth.users order by created_at limit 1)
 
 1. Als ik "doei" zeg (of "tot morgen", "tot straks", "ik ga weg", "later", enz.)
