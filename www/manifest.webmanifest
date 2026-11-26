@@ -1,0 +1,12 @@
+{
+  "name": "Faris' Robot",
+  "short_name": "Robot",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#14324f",
+  "theme_color": "#14324f",
+  "icons": [
+    { "src": "robot/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "robot/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

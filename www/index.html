@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14324f">
+<title>Faris' Robot</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="robot/icon-192.png">
+<link rel="apple-touch-icon" href="robot/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="stage">
+  <div class="pet" id="pet" aria-hidden="true">
+    <div class="ring"></div>
+    <div class="body"><div class="fig"><img src="robot/body.png" alt=""><img class="arm" src="robot/arm.png" alt=""></div></div>
+    <span class="badge" id="badge"></span>
+  </div>
+  <div class="bubble" aria-live="polite">
+    <h1 id="hoi">Hoi Faris!</h1>
+    <p id="zin">Even opstarten…</p>
+    <div class="row"><button class="btn" id="praat" hidden>Praat</button></div>
+  </div>
+</header>
+
+<main id="login" class="card" hidden>
+  <h2>Inloggen</h2>
+  <p class="meta">Log in met je robot-account. Heb je er nog geen? Vul je e-mail en een wachtwoord in en kies "Account maken".</p>
+  <form id="loginform" class="col">
+    <input type="email" name="email" placeholder="E-mail" autocomplete="email" required>
+    <input type="password" name="ww" placeholder="Wachtwoord (min. 6 tekens)" autocomplete="current-password" minlength="6" required>
+    <div class="row"><button class="btn" name="actie" value="in">Inloggen</button><button class="ghost" name="actie" value="nieuw">Account maken</button></div>
+  </form>
+  <p class="status" id="loginstatus"></p>
+</main>
+
+<main id="app" hidden>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="taken" aria-selected="true">Taken</button>
+    <button role="tab" data-tab="projecten" aria-selected="false">Projecten</button>
+    <button role="tab" data-tab="instellingen" aria-selected="false">Instellingen</button>
+  </nav>
+  <section id="tab-taken"></section>
+  <section id="tab-projecten" hidden></section>
+  <section id="tab-instellingen" hidden>
+    <div class="card">
+      <h3>Meldingen</h3>
+      <label class="field">Dagelijks berichtje om <input type="time" id="dagtijd"></label>
+      <label class="field">Herinnering vooraf (minuten) <input type="number" id="vooraf" min="0" max="240" inputmode="numeric"></label>
+      <button class="ghost" id="meldaan">Meldingen aanzetten</button>
+      <p class="meta" id="meldinfo"></p>
+    </div>
+    <div class="card">
+      <h3>Account</h3>
+      <p class="meta" id="wie"></p>
+      <button class="ghost" id="uitlog">Uitloggen</button>
+    </div>
+  </section>
+  <p class="status" id="status"></p>
+</main>
+
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

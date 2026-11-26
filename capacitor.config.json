@@ -1,0 +1,10 @@
+{
+  "appId": "nl.faris.robot",
+  "appName": "Faris' Robot",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#19c3e6"
+    }
+  }
+}
