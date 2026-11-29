@@ -5,7 +5,7 @@
    LAYOUT: op de telefoon twee schermen (overzicht en lijst), op de laptop naast elkaar. */
 :root{color-scheme:light dark;
 --bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#000,#fff);--muted:light-dark(#6e6e73,#98989f);
---line:light-dark(#d1d1d6,#38383a);--blue:#0a84ff;--red:#ff453a;--orange:#ff9f0a;--zij:light-dark(#f2f2f7,#1c1c1e);--hoofdbg:light-dark(#fff,#000)}
+--line:light-dark(#d1d1d6,#38383a);--blue:#0a84ff;--red:#ff453a;--orange:#ff9f0a;--zij:light-dark(#f2f2f7,#000);--hoofdbg:light-dark(#fff,#000)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%}
