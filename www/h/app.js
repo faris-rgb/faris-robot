@@ -213,6 +213,7 @@ async function laad() {
   }
   for (const s of new Set(taken.map(x => x.project_slug))) if (!lijsten.some(l => l.slug === s)) lijsten.push({ slug: s, naam: s, kleur: KLEUREN[0] });
   render();
+  meldSync();
 }
 let kanaal = null;
 function luister() {
@@ -225,6 +226,24 @@ function luister() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && user) laad(); });
 setInterval(() => { if (user && !document.hidden) render(); }, 60000);
+
+
+/* ---------- laatst gesynchroniseerd ---------- */
+const UA = navigator.userAgent;
+const apparaat = /iPhone|iPod/.test(UA) ? 'iPhone' : (/iPad/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) ? 'iPad' : /Android/.test(UA) ? 'telefoon' : /Mac/.test(navigator.platform || UA) ? 'Mac' : 'computer';
+function tijdTekst(iso) { const x = new Date(iso), hm = pad(x.getHours()) + ':' + pad(x.getMinutes()), dg = dagStr(x); return dg === vandaag() ? hm : datumTekst(dg).toLowerCase() + ' om ' + hm; }
+function toonSync(rows) {
+  const ander = rows.filter(r => r.apparaat !== apparaat).sort((a, b) => a.laatst < b.laatst ? 1 : -1)[0];
+  $('syncinfo').textContent = ander ? 'Laatst gesynchroniseerd met je ' + ander.apparaat + ' om ' + tijdTekst(ander.laatst) + '.' : 'Nog niet gesynchroniseerd met een ander apparaat.';
+}
+async function meldSync() {
+  if (!user) return;
+  if (DEMO) { toonSync([{ apparaat: apparaat === 'iPhone' ? 'Mac' : 'iPhone', laatst: new Date(Date.now() - 6 * 60000).toISOString() }]); return; }
+  await sb.from('sync_status').upsert({ user_id: user.id, apparaat, laatst: new Date().toISOString() }, { onConflict: 'user_id,apparaat' });
+  const { data } = await sb.from('sync_status').select('apparaat,laatst');
+  toonSync(data || []);
+}
+setInterval(() => { if (user && !document.hidden) meldSync(); }, 60000);
 
 /* ---------- meldingen ---------- */
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

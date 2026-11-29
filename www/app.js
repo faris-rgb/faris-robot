@@ -96,8 +96,21 @@ async function laad() {
     if (!r.error) return laad(); }
   const bekend = new Set(projecten.map(x => x.slug));
   for (const x of taken) if (!bekend.has(x.project_slug)) x.project_slug = 'prive'; // losse taken horen bij Privé
-  render(); plan();
+  render(); plan(); meldSync();
 }
+
+/* ---------- laatst gesynchroniseerd met de Mac ---------- */
+const mijnApparaat = isApp ? 'Telefoon' : 'Web';
+async function meldSync() {
+  if (!sb || !user) return;
+  await sb.from('sync_status').upsert({ user_id: user.id, apparaat: mijnApparaat, laatst: new Date().toISOString() }, { onConflict: 'user_id,apparaat' });
+  const { data } = await sb.from('sync_status').select('apparaat,laatst').eq('apparaat', 'Mac');
+  const el = $('syncinfo'); if (!el) return;
+  if (!data || !data.length) { el.textContent = 'Nog niet met je Mac gesynchroniseerd.'; return; }
+  const x = new Date(data[0].laatst), hm = pad(x.getHours()) + ':' + pad(x.getMinutes());
+  el.textContent = 'Laatst met je Mac gesynchroniseerd ' + (dagStr(x) === vandaag() ? 'om ' + hm : 'op ' + datum(dagStr(x)) + ' om ' + hm) + '.';
+}
+setInterval(() => { if (user && !document.hidden) meldSync(); }, 60000);
 async function doe(q) { const r = await q; if (r.error) { fout(r.error); return false; } await laad(); return true; }
 
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab;
