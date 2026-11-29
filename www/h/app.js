@@ -388,7 +388,7 @@ function welkom() {
   if (meta().maatje && !DEMO) return;
   $('tourtitel').textContent = 'Hoi' + (meta().naam ? ' ' + meta().naam : '') + '! Ik ben je nieuwe takenmaatje.';
   $('tourzin').textContent = 'Ik heb nog geen naam. Hoe wil je mij noemen?';
-  zetTourPose('hoi'); $('maatjeform').hidden = false; $('maatjeinput').value = ''; $('tourvolg').textContent = 'Verder'; $('tourvolg').disabled = true;
+  zetTourPose('lijst'); $('maatjeform').hidden = false; $('maatjeinput').value = ''; $('tourvolg').textContent = 'Verder'; $('tourvolg').disabled = true;
   $('tour').hidden = false; plaatsKaart(null); setTimeout(() => $('maatjeinput').focus(), 100);
   tipVerder = async () => {
     const n = $('maatjeinput').value.trim().slice(0, 20) || 'Maatje';
