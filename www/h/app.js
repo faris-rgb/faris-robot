@@ -14,7 +14,36 @@ const KLEUREN = ['#3a4fc4','#ff453a','#ff9f0a','#ffd60a','#30d158','#bf5af2','#a
 const LIJSTICOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="7" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="5" cy="17" r="1.8"/><rect x="9" y="6" width="11" height="2.2" rx="1.1"/><rect x="9" y="11" width="11" height="2.2" rx="1.1"/><rect x="9" y="16" width="11" height="2.2" rx="1.1"/></g></svg>';
 
 const cfg = window.ROBOT_CONFIG || {};
-const sb = (cfg.supabaseUrl && window.supabase) ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+let sb = (cfg.supabaseUrl && window.supabase) ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+// Voorbeeldmodus (?demo): alleen om te bekijken, niks wordt opgeslagen.
+const DEMO = new URLSearchParams(location.search).has('demo');
+if (DEMO) {
+  const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return dagStr(x); };
+  const db = {
+    projecten: [{ id: 'p1', slug: 'algemeen', naam: 'Algemeen', kleur: '#3a4fc4' }, { id: 'p2', slug: 'school', naam: 'School', kleur: '#30d158' }, { id: 'p3', slug: 'thuis', naam: 'Thuis', kleur: '#ff9f0a' }],
+    taken: [
+      { id: 't1', project_slug: 'school', titel: 'Huiswerk wiskunde', deadline: d(-1), tijd: '16:00', klaar: false, verwijderd: false, gemaakt: '1' },
+      { id: 't2', project_slug: 'algemeen', titel: 'Boodschappen doen', notitie: 'Melk, brood, eieren', deadline: d(0), tijd: '19:00', klaar: false, verwijderd: false, gemaakt: '2' },
+      { id: 't3', project_slug: 'thuis', titel: 'Kamer opruimen', deadline: d(0), tijd: null, klaar: false, verwijderd: false, gemaakt: '3' },
+      { id: 't4', project_slug: 'algemeen', titel: 'Oma bellen', deadline: d(1), tijd: '11:00', klaar: false, verwijderd: false, gemaakt: '4' },
+      { id: 't5', project_slug: 'school', titel: 'Boek lezen voor Nederlands', deadline: d(4), tijd: null, klaar: false, verwijderd: false, gemaakt: '5' },
+      { id: 't6', project_slug: 'thuis', titel: 'Plantjes water geven', deadline: null, tijd: null, klaar: false, verwijderd: false, gemaakt: '6' },
+      { id: 't7', project_slug: 'algemeen', titel: 'Fiets laten maken', deadline: d(-2), tijd: null, klaar: true, verwijderd: false, gemaakt: '7' },
+    ],
+  };
+  const ok = () => Promise.resolve({ error: null });
+  sb = {
+    from: t => ({
+      select() { const p = Promise.resolve({ data: db[t].map(x => ({ ...x })), error: null }); p.order = () => p; return p; },
+      insert(o) { db[t].push({ ...o, id: 'n' + Date.now(), gemaakt: new Date().toISOString() }); return ok(); },
+      update(v) { return { eq: (k, val) => { db[t].filter(x => x[k] === val).forEach(x => Object.assign(x, v)); return ok(); } }; },
+      upsert: ok,
+    }),
+    auth: { onAuthStateChange() {}, signOut: ok, getSession: () => Promise.resolve({ data: { session: { user: { id: 'demo', user_metadata: { naam: 'Amina' } } } } }) },
+    channel() { return { on() { return this; }, subscribe() { return this; } }; },
+    removeChannel() {},
+  };
+}
 
 let user = null, lijsten = [], taken = [], huidige = 'vandaag', bewerk = null, aanmelden = false, nieuweKleur = KLEUREN[0];
 
@@ -271,7 +300,7 @@ async function start(sessie) {
   if (!user) { toonLogin(); return; }
   $('login').hidden = true; $('app').hidden = false;
   if (matchMedia('(min-width:760px)').matches) $('app').classList.add('lijst-open');
-  await laad(); luister(); startSW();
+  await laad(); if (DEMO) { info('Dit is een voorbeeld. Niks wordt opgeslagen.'); return; } luister(); startSW();
 }
 if (!sb) { toonLogin(); $('loginfout').textContent = 'De app kan de server niet bereiken.'; return; }
 sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') start(s); });

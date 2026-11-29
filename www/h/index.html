@@ -76,8 +76,8 @@
   <form method="dialog" id="bladform">
     <div class="bladkop"><button type="button" class="link" data-sluit="blad">Annuleer</button><b id="bladtitel">Details</b><button value="bewaar" class="link vet" id="bewaar">Klaar</button></div>
     <div class="card form">
-      <input name="titel" placeholder="Titel" maxlength="200" required>
-      <textarea name="notitie" placeholder="Notities" rows="2" maxlength="1000"></textarea>
+      <input name="titel" placeholder="Titel" maxlength="200" required autocorrect="on" spellcheck="true" autocapitalize="sentences">
+      <textarea name="notitie" placeholder="Notities" rows="2" maxlength="1000" autocorrect="on" spellcheck="true" autocapitalize="sentences"></textarea>
     </div>
     <div class="card form">
       <label>Datum<input name="deadline" type="date"></label>
@@ -99,6 +99,6 @@
 
 <script src="../vendor/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
