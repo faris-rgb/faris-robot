@@ -235,20 +235,31 @@ async function bewaarAbo(s) {
 function toonLogin() { $('login').hidden = false; $('app').hidden = true; }
 function zetModus(nieuw) {
   aanmelden = nieuw;
-  $('naamrij').hidden = !nieuw; $('loginknop').textContent = nieuw ? 'Account maken' : 'Inloggen';
+  $('loginknop').textContent = nieuw ? 'Account maken' : 'Inloggen';
   $('wissel').textContent = nieuw ? 'Heb je al een account? Log in' : 'Nog geen account? Maak er een';
-  $('loginsub').textContent = nieuw ? 'Maak een eigen account. Alleen jij ziet je herinneringen.' : 'Log in of maak een account.';
+  $('loginsub').textContent = nieuw ? 'Kies een gebruikersnaam en een wachtwoord. Alleen jij ziet je taken.' : 'Log in met je gebruikersnaam en wachtwoord.';
   $('loginform').ww.autocomplete = nieuw ? 'new-password' : 'current-password';
 }
+// Supabase wil een e-mailadres; van de gebruikersnaam maken we een vast intern adres.
+const sleutelNaam = n => n.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9._-]+/g, '');
+const internMail = n => sleutelNaam(n) + '@gebruiker.mijntaken.example';
 $('wissel').onclick = () => zetModus(!aanmelden);
 $('loginform').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target; $('loginfout').textContent = '';
-  const email = f.email.value.trim(), password = f.ww.value;
+  const naam = f.gebruiker.value.trim(), password = f.ww.value;
+  if (sleutelNaam(naam).length < 2) { $('loginfout').textContent = 'Kies een gebruikersnaam van minstens 2 letters of cijfers.'; return; }
+  const email = internMail(naam);
   const r = aanmelden
-    ? await sb.auth.signUp({ email, password, options: { data: { naam: f.naam.value.trim() } } })
+    ? await sb.auth.signUp({ email, password, options: { data: { naam } } })
     : await sb.auth.signInWithPassword({ email, password });
-  if (r.error) { $('loginfout').textContent = /invalid/i.test(r.error.message) ? 'E-mail of wachtwoord klopt niet.' : r.error.message; return; }
-  if (!r.data.session) $('loginfout').textContent = 'Kijk in je mail om je account te bevestigen.';
+  if (r.error) {
+    const m = r.error.message || '';
+    $('loginfout').textContent = /already|registered|exists/i.test(m) ? 'Deze gebruikersnaam is al bezet. Kies een andere, of log in.'
+      : /invalid/i.test(m) ? 'Gebruikersnaam of wachtwoord klopt niet.'
+      : /password/i.test(m) ? 'Kies een wachtwoord van minstens 6 tekens.' : m;
+    return;
+  }
+  if (!r.data.session) $('loginfout').textContent = 'Account gemaakt, maar inloggen lukte nog niet. Probeer in te loggen.';
 });
 $('uitlog').onclick = async () => { await sb.auth.signOut(); };
 

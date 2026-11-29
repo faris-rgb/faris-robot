@@ -15,7 +15,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -23,11 +23,14 @@
 <section id="login" class="login" hidden>
   <img src="poppetje.png" alt="" class="login-pop">
   <h1>Mijn taken</h1>
-  <p class="sub" id="loginsub">Log in of maak een account.</p>
-  <form id="loginform" class="card form">
-    <label id="naamrij" hidden>Je naam<input name="naam" autocomplete="given-name" maxlength="40"></label>
-    <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
-    <label>Wachtwoord<input name="ww" type="password" autocomplete="current-password" minlength="6" required></label>
+  <p class="sub" id="loginsub">Log in met je gebruikersnaam en wachtwoord.</p>
+  <form id="loginform" class="loginform">
+    <div class="card form">
+      <label>Gebruikersnaam<input name="gebruiker" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" required></label>
+      <label>Wachtwoord<input name="ww" type="password" autocomplete="current-password" minlength="6" required></label>
+    </div>
+    <p class="hint" id="hint1">Zo word je genoemd: met je gebruikersnaam begroet het poppetje je.</p>
+    <p class="hint">Log op een andere telefoon of laptop in met dezelfde gebruikersnaam en hetzelfde wachtwoord. Dan zie je daar dezelfde taken.</p>
     <button class="hoofd" id="loginknop">Inloggen</button>
     <button type="button" class="link" id="wissel">Nog geen account? Maak er een</button>
     <p class="fout" id="loginfout" role="alert"></p>
@@ -96,6 +99,6 @@
 
 <script src="../vendor/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
