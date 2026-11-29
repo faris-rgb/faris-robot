@@ -1,6 +1,6 @@
 {
-  "name": "Mijn taken",
-  "short_name": "Mijn taken",
+  "name": "Mijn to-do's",
+  "short_name": "Mijn to-do's",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

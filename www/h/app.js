@@ -194,7 +194,7 @@ $('blad').addEventListener('close', async () => {
   const tijd = f.tijd.value || null, deadline = f.deadline.value || (tijd ? vandaag() : null);
   const velden = { titel, notitie: f.notitie.value.trim() || null, deadline, tijd, project_slug: f.lijst.value };
   if (bewerk) { Object.assign(bewerk, velden); render(); await doe(sb.from('taken').update(velden).eq('id', bewerk.id)); }
-  else { if (await doe(sb.from('taken').insert({ ...velden, klaar: false, verwijderd: false, bron: 'Mijn taken-app' }))) toast('Staat erop!', 'idee'); await laad(); }
+  else { if (await doe(sb.from('taken').insert({ ...velden, klaar: false, verwijderd: false, bron: "Mijn to-do's-app" }))) toast('Staat erop!', 'idee'); await laad(); }
 });
 $('bladform').addEventListener('submit', e => { if (e.submitter && e.submitter.value === 'bewaar' && !$('bladform').titel.value.trim()) { e.preventDefault(); } });
 $('verwijder').onclick = async () => {
