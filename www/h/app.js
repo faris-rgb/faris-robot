@@ -1,0 +1,264 @@
+// Herinneringen: takenlijst in de stijl van Apple Herinneringen, met Supabase-sync en pushmeldingen.
+(() => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const dagStr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const vandaag = () => dagStr(new Date());
+const morgen = () => { const d = new Date(); d.setDate(d.getDate() + 1); return dagStr(d); };
+const tijd5 = t => t ? String(t).slice(0, 5) : '';
+const DAGEN = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+const MND = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const VAPID = 'BD4R2H-rfoZlJYRNGw1OC236bQZDsx8TW8qXfe2CH3ayan195bAlDkJBF8Nhe--Rmj9U8rcnlBAhh9HAMvOqOow';
+const KLEUREN = ['#0a84ff','#ff453a','#ff9f0a','#ffd60a','#30d158','#bf5af2','#ac8e68','#64d2ff'];
+const LIJSTICOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="7" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="5" cy="17" r="1.8"/><rect x="9" y="6" width="11" height="2.2" rx="1.1"/><rect x="9" y="11" width="11" height="2.2" rx="1.1"/><rect x="9" y="16" width="11" height="2.2" rx="1.1"/></g></svg>';
+
+const cfg = window.ROBOT_CONFIG || {};
+const sb = (cfg.supabaseUrl && window.supabase) ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+
+let user = null, lijsten = [], taken = [], huidige = 'vandaag', bewerk = null, aanmelden = false, nieuweKleur = KLEUREN[0];
+
+/* ---------- datum-teksten ---------- */
+function datumTekst(d) {
+  if (!d) return '';
+  if (d === vandaag()) return 'Vandaag';
+  if (d === morgen()) return 'Morgen';
+  const g = new Date(); g.setDate(g.getDate() - 1); if (d === dagStr(g)) return 'Gisteren';
+  const [y, m, dd] = d.split('-').map(Number), x = new Date(y, m - 1, dd);
+  const diff = (x - new Date(new Date().toDateString())) / 864e5;
+  if (diff > 0 && diff < 7) return DAGEN[x.getDay()].replace(/^./, c => c.toUpperCase());
+  return dd + ' ' + MND[m - 1] + (y !== new Date().getFullYear() ? ' ' + y : '');
+}
+const moment = t => t.deadline ? new Date(t.deadline + 'T' + (tijd5(t.tijd) || '23:59') + ':00') : null;
+const isLaat = t => { const m = moment(t); return !t.klaar && m && m < new Date(); };
+const sleutel = t => (t.deadline || '9999-99-99') + ' ' + (tijd5(t.tijd) || '99:99') + ' ' + (t.gemaakt || '');
+const sorteer = (a, b) => sleutel(a) < sleutel(b) ? -1 : sleutel(a) > sleutel(b) ? 1 : 0;
+const kleurVan = slug => (lijsten.find(l => l.slug === slug) || {}).kleur || KLEUREN[0];
+const naamVan = slug => (lijsten.find(l => l.slug === slug) || {}).naam || 'Herinneringen';
+
+/* ---------- filters ---------- */
+const zichtbaar = () => taken.filter(t => !t.verwijderd);
+const open = () => zichtbaar().filter(t => !t.klaar);
+const sets = {
+  vandaag: () => open().filter(t => t.deadline && t.deadline <= vandaag()).sort(sorteer),
+  gepland: () => open().filter(t => t.deadline).sort(sorteer),
+  alle: () => open().sort(sorteer),
+  voltooid: () => zichtbaar().filter(t => t.klaar).sort((a, b) => sorteer(b, a)),
+};
+const titels = { vandaag: 'Vandaag', gepland: 'Gepland', alle: 'Alle', voltooid: 'Voltooid' };
+const kleuren = { vandaag: '#0a84ff', gepland: '#ff453a', alle: '#636366', voltooid: '#8e8e93' };
+
+/* ---------- tekenen ---------- */
+function render() {
+  if (!user) return;
+  for (const k of Object.keys(sets)) { const el = $('n-' + k); if (el) el.textContent = k === 'voltooid' ? '' : sets[k]().length; }
+  document.querySelectorAll('.tegel').forEach(b => b.classList.toggle('aan', b.dataset.lijst === huidige));
+  $('lijsten').innerHTML = lijsten.map(l => {
+    const n = open().filter(t => t.project_slug === l.slug).length;
+    return `<li class="${l.slug === huidige ? 'aan' : ''}"><button data-lijst="${esc(l.slug)}"><span class="bol" style="background:${esc(l.kleur || KLEUREN[0])}">${LIJSTICOON}</span><span class="naam">${esc(l.naam)}</span><span class="tel">${n}</span></button></li>`;
+  }).join('');
+  begroeting();
+  renderLijst();
+}
+
+function regel(t, toonLijst) {
+  const d = [t.deadline ? datumTekst(t.deadline) : '', tijd5(t.tijd)].filter(Boolean).join(', ');
+  const cls = isLaat(t) ? 'laat' : '';
+  return `<li class="${t.klaar ? 'klaar' : ''}" style="--c:${esc(kleurVan(t.project_slug))}" data-id="${esc(t.id)}">
+    <button class="vinkknop" data-vink="${esc(t.id)}" aria-label="${t.klaar ? 'Niet voltooid' : 'Voltooid'}: ${esc(t.titel)}"><span class="vink"></span></button>
+    <div class="tekst" data-open="${esc(t.id)}"><div class="t">${esc(t.titel)}</div>
+      ${t.notitie ? `<div class="d">${esc(t.notitie)}</div>` : ''}
+      ${d ? `<div class="d ${cls}">${esc(d)}</div>` : ''}
+      ${toonLijst ? `<div class="lijstnaam">${esc(naamVan(t.project_slug))}</div>` : ''}</div></li>`;
+}
+
+function renderLijst() {
+  const isSlim = huidige in sets, c = isSlim ? kleuren[huidige] : kleurVan(huidige);
+  $('hoofd').style.setProperty('--c', c);
+  $('titel').textContent = isSlim ? titels[huidige] : naamVan(huidige);
+  $('titel').style.color = c;
+  $('nieuw').hidden = huidige === 'voltooid';
+  let html = '';
+  if (huidige === 'gepland') {
+    const per = {};
+    for (const t of sets.gepland()) (per[t.deadline] = per[t.deadline] || []).push(t);
+    html = Object.keys(per).sort().map(d => `<li class="groep">${esc(datumTekst(d))}</li>` + per[d].map(t => regel(t, true)).join('')).join('');
+  } else if (huidige === 'alle') {
+    html = lijsten.map(l => { const r = sets.alle().filter(t => t.project_slug === l.slug); return r.length ? `<li class="groep" style="--c:${esc(l.kleur || KLEUREN[0])}">${esc(l.naam)}</li>` + r.map(t => regel(t, false)).join('') : ''; }).join('');
+  } else if (isSlim) {
+    html = sets[huidige]().map(t => regel(t, true)).join('');
+  } else {
+    html = open().filter(t => t.project_slug === huidige).sort(sorteer).map(t => regel(t, false)).join('');
+  }
+  $('taken').innerHTML = html || `<li class="leeg">${huidige === 'voltooid' ? 'Nog niks voltooid' : 'Geen herinneringen'}</li>`;
+}
+
+function begroeting() {
+  const naam = (user && user.user_metadata && user.user_metadata.naam) || '';
+  const h = new Date().getHours();
+  $('hoi').textContent = (h < 12 ? 'Goeiemorgen' : h < 18 ? 'Goeiemiddag' : 'Goeienavond') + (naam ? ' ' + naam : '') + '!';
+  const v = sets.vandaag(), eerst = sets.alle()[0];
+  let s = v.length ? `Je hebt vandaag ${v.length} herinnering${v.length === 1 ? '' : 'en'}.` : 'Vandaag staat er niks.';
+  if (eerst && eerst.deadline) s += ` Eerstvolgende: ${eerst.titel} (${[datumTekst(eerst.deadline), tijd5(eerst.tijd)].filter(Boolean).join(', ')}).`;
+  $('samen').textContent = ' ' + s;
+}
+
+/* ---------- navigatie ---------- */
+function kies(lijst) { huidige = lijst; $('app').classList.add('lijst-open'); render(); window.scrollTo(0, 0); }
+$('zij').addEventListener('click', e => { const b = e.target.closest('[data-lijst]'); if (b) kies(b.dataset.lijst); });
+$('terug').onclick = () => { $('app').classList.remove('lijst-open'); };
+$('pop').onclick = () => { const p = $('pop'); p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; };
+
+/* ---------- acties ---------- */
+const info = t => { $('info').textContent = t; clearTimeout(info.t); if (t) info.t = setTimeout(() => { $('info').textContent = ''; }, 6000); };
+async function doe(q) { const { error } = await q; if (error) info('Dat lukte niet: ' + error.message); return !error; }
+
+$('taken').addEventListener('click', async e => {
+  const v = e.target.closest('[data-vink]');
+  if (v) {
+    const t = taken.find(x => x.id === v.dataset.vink); if (!t) return;
+    const nieuw = !t.klaar; t.klaar = nieuw; v.closest('li').classList.toggle('klaar', nieuw);
+    setTimeout(render, 650);
+    await doe(sb.from('taken').update({ klaar: nieuw }).eq('id', t.id));
+    return;
+  }
+  const o = e.target.closest('[data-open]'); if (o) openBlad(taken.find(x => x.id === o.dataset.open));
+});
+
+function vulLijstkeuze(sel) { $('lijstkeuze').innerHTML = lijsten.map(l => `<option value="${esc(l.slug)}">${esc(l.naam)}</option>`).join(''); $('lijstkeuze').value = sel; }
+function openBlad(t) {
+  bewerk = t || null;
+  const f = $('bladform');
+  $('bladtitel').textContent = t ? 'Details' : 'Nieuwe herinnering';
+  $('verwijder').hidden = !t;
+  f.titel.value = t ? t.titel : ''; f.notitie.value = t ? (t.notitie || '') : '';
+  f.deadline.value = t ? (t.deadline || '') : (huidige === 'vandaag' ? vandaag() : '');
+  f.tijd.value = t ? tijd5(t.tijd) : '';
+  const standaard = t ? t.project_slug : (huidige in sets ? (lijsten[0] && lijsten[0].slug) : huidige);
+  vulLijstkeuze(standaard || 'herinneringen');
+  $('blad').showModal(); setTimeout(() => f.titel.focus(), 50);
+}
+$('nieuw').onclick = () => openBlad(null);
+document.querySelectorAll('[data-sluit]').forEach(b => b.onclick = () => $(b.dataset.sluit).close('annuleer'));
+$('blad').addEventListener('close', async () => {
+  if ($('blad').returnValue !== 'bewaar') return;
+  const f = $('bladform'), titel = f.titel.value.trim(); if (!titel) return;
+  const tijd = f.tijd.value || null, deadline = f.deadline.value || (tijd ? vandaag() : null);
+  const velden = { titel, notitie: f.notitie.value.trim() || null, deadline, tijd, project_slug: f.lijst.value };
+  if (bewerk) { Object.assign(bewerk, velden); render(); await doe(sb.from('taken').update(velden).eq('id', bewerk.id)); }
+  else { await doe(sb.from('taken').insert({ ...velden, klaar: false, verwijderd: false, bron: 'Herinneringen-app' })); await laad(); }
+});
+$('bladform').addEventListener('submit', e => { if (e.submitter && e.submitter.value === 'bewaar' && !$('bladform').titel.value.trim()) { e.preventDefault(); } });
+$('verwijder').onclick = async () => {
+  if (!bewerk) return; const t = bewerk; $('blad').close('annuleer');
+  t.verwijderd = true; render(); await doe(sb.from('taken').update({ verwijderd: true }).eq('id', t.id));
+};
+
+/* nieuwe lijst */
+$('kleuren').innerHTML = KLEUREN.map((k, i) => `<button type="button" data-kleur="${k}" style="background:${k}" class="${i ? '' : 'aan'}" aria-label="Kleur ${i + 1}"></button>`).join('');
+$('kleuren').onclick = e => { const b = e.target.closest('[data-kleur]'); if (!b) return; nieuweKleur = b.dataset.kleur; $('kleuren').querySelectorAll('button').forEach(x => x.classList.toggle('aan', x === b)); };
+$('nieuwelijst').onclick = () => { $('lijstform').naam.value = ''; $('lijstblad').showModal(); };
+$('lijstblad').addEventListener('close', async () => {
+  if ($('lijstblad').returnValue !== 'bewaar') return;
+  const naam = $('lijstform').naam.value.trim(); if (!naam) return;
+  let slug = naam.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'lijst';
+  if (lijsten.some(l => l.slug === slug)) slug += '-' + Date.now().toString(36);
+  if (await doe(sb.from('projecten').insert({ slug, naam, kleur: nieuweKleur, kijkt: true }))) { await laad(); kies(slug); }
+});
+
+/* ---------- gegevens ---------- */
+async function laad() {
+  const [p, t] = await Promise.all([
+    sb.from('projecten').select('id,slug,naam,kleur').order('naam'),
+    sb.from('taken').select('id,project_slug,titel,notitie,deadline,tijd,klaar,verwijderd,gemaakt'),
+  ]);
+  if (p.error || t.error) { info('Laden lukte niet. Heb je internet?'); return; }
+  lijsten = p.data; taken = t.data;
+  if (!lijsten.length) {
+    await sb.from('projecten').insert({ slug: 'herinneringen', naam: 'Herinneringen', kleur: KLEUREN[0], kijkt: true });
+    const r = await sb.from('projecten').select('id,slug,naam,kleur').order('naam'); lijsten = r.data || [];
+  }
+  for (const s of new Set(taken.map(x => x.project_slug))) if (!lijsten.some(l => l.slug === s)) lijsten.push({ slug: s, naam: s, kleur: KLEUREN[0] });
+  render();
+}
+let kanaal = null;
+function luister() {
+  if (kanaal) sb.removeChannel(kanaal);
+  let t = null; const opnieuw = () => { clearTimeout(t); t = setTimeout(laad, 400); };
+  kanaal = sb.channel('herinneringen-' + user.id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'taken', filter: 'user_id=eq.' + user.id }, opnieuw)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'projecten', filter: 'user_id=eq.' + user.id }, opnieuw)
+    .subscribe();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user) laad(); });
+setInterval(() => { if (user && !document.hidden) render(); }, 60000);
+
+/* ---------- meldingen ---------- */
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+let swReg = null;
+async function startSW() {
+  if (!('serviceWorker' in navigator)) return;
+  try { swReg = await navigator.serviceWorker.register('sw.js'); } catch (e) { swReg = null; }
+  await toonMeldknop();
+}
+async function toonMeldknop() {
+  const knop = $('meldknop');
+  if (!swReg || !('PushManager' in window) || !('Notification' in window)) {
+    if (isIOS && !standalone()) { knop.hidden = false; knop.textContent = 'Meldingen: zet me eerst op je beginscherm'; knop.onclick = () => info('Tik in Safari op het deel-icoon en kies "Zet op beginscherm". Open de app daarna vanaf je beginscherm.'); }
+    return;
+  }
+  let sub = null; try { sub = await swReg.pushManager.getSubscription(); } catch (e) {}
+  if (sub && Notification.permission === 'granted') { knop.hidden = true; bewaarAbo(sub); return; }
+  knop.hidden = false; knop.textContent = 'Meldingen aanzetten';
+  knop.onclick = async () => {
+    try {
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') { info('Meldingen staan uit. Je kunt ze aanzetten in Instellingen → Meldingen.'); return; }
+      const s = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
+      if (await bewaarAbo(s)) { knop.hidden = true; info('Meldingen staan aan. Je krijgt een melding 10 minuten voor een herinnering met een tijd, en om 8 uur een overzicht.'); }
+    } catch (e) { info('Meldingen aanzetten lukte niet.'); }
+  };
+}
+async function bewaarAbo(s) {
+  const j = s.toJSON();
+  if (!j.keys) return false;
+  return doe(sb.from('push_abonnementen').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: user.id }, { onConflict: 'endpoint' }));
+}
+
+/* ---------- inloggen ---------- */
+function toonLogin() { $('login').hidden = false; $('app').hidden = true; }
+function zetModus(nieuw) {
+  aanmelden = nieuw;
+  $('naamrij').hidden = !nieuw; $('loginknop').textContent = nieuw ? 'Account maken' : 'Inloggen';
+  $('wissel').textContent = nieuw ? 'Heb je al een account? Log in' : 'Nog geen account? Maak er een';
+  $('loginsub').textContent = nieuw ? 'Maak een eigen account. Alleen jij ziet je herinneringen.' : 'Log in of maak een account.';
+  $('loginform').ww.autocomplete = nieuw ? 'new-password' : 'current-password';
+}
+$('wissel').onclick = () => zetModus(!aanmelden);
+$('loginform').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target; $('loginfout').textContent = '';
+  const email = f.email.value.trim(), password = f.ww.value;
+  const r = aanmelden
+    ? await sb.auth.signUp({ email, password, options: { data: { naam: f.naam.value.trim() } } })
+    : await sb.auth.signInWithPassword({ email, password });
+  if (r.error) { $('loginfout').textContent = /invalid/i.test(r.error.message) ? 'E-mail of wachtwoord klopt niet.' : r.error.message; return; }
+  if (!r.data.session) $('loginfout').textContent = 'Kijk in je mail om je account te bevestigen.';
+});
+$('uitlog').onclick = async () => { await sb.auth.signOut(); };
+
+let gestart = '';
+async function start(sessie) {
+  const id = sessie ? sessie.user.id : '';
+  if (id === gestart && id) return; gestart = id;
+  user = sessie ? sessie.user : null;
+  if (!user) { toonLogin(); return; }
+  $('login').hidden = true; $('app').hidden = false;
+  if (matchMedia('(min-width:760px)').matches) $('app').classList.add('lijst-open');
+  await laad(); luister(); startSW();
+}
+if (!sb) { toonLogin(); $('loginfout').textContent = 'De app kan de server niet bereiken.'; return; }
+sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') start(s); });
+sb.auth.getSession().then(({ data }) => start(data.session));
+})();
