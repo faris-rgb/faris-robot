@@ -355,7 +355,8 @@ function plaatsKaart(el) {
 function toonKaart(titel, zin, el, knop, naVerder) {
   $('tourtitel').textContent = titel; $('tourzin').textContent = zin; $('tourvolg').textContent = knop || 'Oké';
   $('maatjeform').hidden = true; $('tourvolg').disabled = false;
-  $('tour').hidden = false; plaatsKaart(el); tipVerder = naVerder; $('tourvolg').focus();
+  $('tour').hidden = false; tipVerder = naVerder; $('tourvolg').focus();
+  if (el && el.getClientRects().length) { plaatsKaart(null); el.scrollIntoView({ block: 'center' }); setTimeout(() => plaatsKaart(el), 120); } else plaatsKaart(null);
 }
 $('tourvolg').onclick = () => { const f = tipVerder; tipVerder = null; $('tour').hidden = true; tipBezig = null; if (f) f(); };
 addEventListener('resize', () => { if (!$('tour').hidden && tipBezig) plaatsKaart(tipBezig); });
