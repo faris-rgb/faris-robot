@@ -40,3 +40,23 @@ jobs:
         with: { path: www }
       - id: deploy
         uses: actions/deploy-pages@v4
+  mac:
+    needs: apk
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && mkdir -p www/vendor && cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/vendor/
+      - name: Webbestanden in de Mac-app zetten
+        run: |
+          mkdir -p mac/web
+          cp -R www/h www/vendor www/config.js mac/web/
+      - name: Mac-app bouwen
+        working-directory: mac
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+        run: npm install --no-audit --no-fund && npm run dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          files: mac/dist/mijn-todos-mac.dmg

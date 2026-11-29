@@ -37,31 +37,16 @@ kbd,.menu{font-family:inherit;font-weight:800;background:light-dark(#efeaff,#272
 
   <section class="card">
     <h2>Op je Mac</h2>
-    <button class="knop" id="download" type="button">⬇︎ Download voor Mac</button>
-    <p class="melding" id="klaar" hidden>De app staat op je Mac. Je vindt hem in het Dock en in Launchpad.</p>
-
-    <div id="safari" hidden>
-      <ol>
-        <li>Tik hieronder op <b>Open de app</b>.</li>
-        <li>Kies bovenin de menubalk <span class="menu">Archief</span> en dan <span class="menu">Voeg toe aan Dock…</span></li>
-        <li>Klik op <span class="menu">Voeg toe</span>.</li>
-        <li>Open de app vanuit het Dock en log in. De app in het Dock onthoudt je inlog los van Safari, dus je logt daar één keer opnieuw in.</li>
-      </ol>
-      <a class="knop twee" href="../">Open de app</a>
-    </div>
-
-    <div id="chrome" hidden>
-      <ol>
-        <li>Kijk rechts in de adresbalk naar het installeer-symbool (een schermpje met een pijltje) en klik erop.</li>
-        <li>Zie je dat niet? Klik op de drie puntjes rechtsboven en zoek in dat menu naar <b>installeren</b>.</li>
-        <li>Klik op <span class="menu">Installeren</span>.</li>
-      </ol>
-      <a class="knop twee" href="../">Open de app</a>
-    </div>
-
-    <div id="anders" hidden>
-      <p class="melding">Open deze pagina in <b>Safari</b> of <b>Google Chrome</b> om de app te downloaden.</p>
-    </div>
+    <a class="knop" id="download" href="https://github.com/faris-rgb/faris-robot/releases/latest/download/mijn-todos-mac.dmg">⬇︎ Download voor Mac</a>
+    <p class="melding">Gratis. Werkt op Macs met een Apple-chip en met een Intel-chip.</p>
+    <ol>
+      <li>Open het gedownloade bestand <b>mijn-todos-mac.dmg</b> (in je map Downloads).</li>
+      <li>Sleep <b>Mijn to-do's</b> naar de map <b>Apps</b> (Applications).</li>
+      <li>Open de app vanuit Apps. De eerste keer zegt je Mac dat hij de app niet kan controleren. Klik op <span class="menu">Gereed</span>.</li>
+      <li>Ga naar <span class="menu">Systeeminstellingen</span> → <span class="menu">Privacy en beveiliging</span>. Scrol helemaal naar beneden en klik bij Mijn to-do's op <span class="menu">Open toch</span>. Typ je wachtwoord van de Mac.</li>
+      <li>Klaar. Dit hoeft alleen de eerste keer. Log in en klik op <b>Meldingen aanzetten</b>.</li>
+    </ol>
+    <p class="melding">Waarom die stap? De app is niet door Apple gecontroleerd, want dat kost 99 dollar per jaar. Hij is wel veilig: het is dezelfde app als op de iPhone.</p>
   </section>
 
   <section class="card">
@@ -76,19 +61,6 @@ kbd,.menu{font-family:inherit;font-weight:800;background:light-dark(#efeaff,#272
     </div>
   </section>
 </main>
-<script>
-const ua = navigator.userAgent;
-const isSafari = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\/|OPR\//.test(ua);
-const isChromium = /Chrome\/|Edg\//.test(ua);
-let uitstel = null;
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); uitstel = e; });
-addEventListener('appinstalled', () => { document.getElementById('klaar').hidden = false; document.getElementById('chrome').hidden = true; });
-document.getElementById('download').onclick = async () => {
-  ['safari', 'chrome', 'anders'].forEach(id => document.getElementById(id).hidden = true);
-  if (uitstel) { uitstel.prompt(); const r = await uitstel.userChoice; uitstel = null; if (r.outcome === 'accepted') { document.getElementById('klaar').hidden = false; return; } }
-  document.getElementById(isSafari ? 'safari' : isChromium ? 'chrome' : 'anders').hidden = false;
-};
-</script>
+
 </body>
 </html>

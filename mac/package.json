@@ -1,0 +1,19 @@
+{
+  "name": "mijn-todos",
+  "productName": "Mijn to-do's",
+  "version": "1.0.0",
+  "description": "Mijn to-do's voor de Mac",
+  "main": "main.js",
+  "author": "Faris Zagdoud",
+  "private": true,
+  "scripts": { "dist": "electron-builder --mac dmg --universal --publish never" },
+  "devDependencies": { "electron": "45.5.0", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "io.github.farisrgb.mijntodos",
+    "productName": "Mijn to-do's",
+    "files": ["main.js", "preload.js", "web/**/*"],
+    "afterPack": "build/adhoc-sign.js",
+    "mac": { "category": "public.app-category.productivity", "icon": "build/icon.png", "identity": null, "target": ["dmg"], "artifactName": "mijn-todos-mac.${ext}" },
+    "dmg": { "title": "Mijn to-do's" }
+  }
+}

@@ -292,7 +292,38 @@ const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfor
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
 let swReg = null;
+// Mac-app: geen pushserver nodig, de app geeft zelf een melding op de geplande tijd (zolang hij aan staat).
+const MAC = !!window.mijnMac;
+function startMacMeldingen() {
+  if (startMacMeldingen.bezig) { $('meldknop').hidden = localStorage.getItem('mtMacMeld') === '1'; return; } startMacMeldingen.bezig = true;
+  const knop = $('meldknop'), aan = () => localStorage.getItem('mtMacMeld') === '1';
+  const zet = () => { knop.hidden = aan(); };
+  knop.textContent = 'Meldingen aanzetten'; zet();
+  knop.onclick = async () => {
+    const p = await Notification.requestPermission();
+    if (p !== 'granted') { info('Meldingen staan uit. Zet ze aan in Systeeminstellingen → Berichtgeving → Mijn to-do\'s.'); return; }
+    localStorage.setItem('mtMacMeld', '1'); zet(); toast('Meldingen staan aan!', 'hart');
+    info('Meldingen staan aan. Je krijgt een melding op het moment dat een taak gepland is, zolang de app aan staat. Sluit je het venster, dan blijft hij aan. Helemaal stoppen doe je met Cmd+Q.');
+  };
+  let gemeld = {}; try { gemeld = JSON.parse(localStorage.getItem('mtMacGemeld') || '{}'); } catch (e) {}
+  setInterval(() => {
+    if (!aan() || !user) return;
+    const nu = Date.now();
+    for (const t of taken) {
+      if (t.klaar || t.verwijderd || !t.deadline || !t.tijd) continue;
+      const wanneer = new Date(t.deadline + 'T' + tijd5(t.tijd) + ':00').getTime(), sleutel = t.id + '@' + t.deadline + ' ' + tijd5(t.tijd);
+      if (wanneer <= nu && wanneer > nu - 5 * 60000 && !gemeld[sleutel]) {
+        gemeld[sleutel] = nu;
+        const n = new Notification('Herinnering', { body: t.titel + ' (nu, ' + tijd5(t.tijd) + ')', icon: 'icon-192.png' });
+        n.onclick = () => window.mijnMac.toon();
+      }
+    }
+    for (const k in gemeld) if (gemeld[k] < nu - 2 * 86400000) delete gemeld[k];
+    localStorage.setItem('mtMacGemeld', JSON.stringify(gemeld));
+  }, 20000);
+}
 async function startSW() {
+  if (MAC) { startMacMeldingen(); return; }
   if (!('serviceWorker' in navigator)) return;
   try { swReg = await navigator.serviceWorker.register('sw.js'); } catch (e) { swReg = null; }
   await toonMeldknop();
