@@ -8,11 +8,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Herinneringen">
-<title>Herinneringen</title>
+<meta name="apple-mobile-web-app-title" content="Mijn taken">
+<title>Mijn taken</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,7 +22,7 @@
 <!-- inloggen -->
 <section id="login" class="login" hidden>
   <img src="poppetje.png" alt="" class="login-pop">
-  <h1>Herinneringen</h1>
+  <h1>Mijn taken</h1>
   <p class="sub" id="loginsub">Log in of maak een account.</p>
   <form id="loginform" class="card form">
     <label id="naamrij" hidden>Je naam<input name="naam" autocomplete="given-name" maxlength="40"></label>
@@ -39,12 +41,14 @@
       <div class="ballon"><b id="hoi">Hoi!</b><span id="samen"></span></div>
       <img src="poppetje.png" alt="" class="pop" id="pop">
     </header>
-    <div class="tegels">
-      <button class="tegel blauw" data-lijst="vandaag"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="n" id="n-vandaag">0</span><span class="tn">Vandaag</span></button>
-      <button class="tegel rood" data-lijst="gepland"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><g fill="currentColor"><circle cx="8" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="16" cy="12" r="1.3"/><circle cx="8" cy="16" r="1.3"/><circle cx="12" cy="16" r="1.3"/></g></svg></span><span class="n" id="n-gepland">0</span><span class="tn">Gepland</span></button>
-      <button class="tegel grijs" data-lijst="alle"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M3 13h5l1 2h6l1-2h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span class="n" id="n-alle">0</span><span class="tn">Alle</span></button>
-      <button class="tegel licht" data-lijst="voltooid"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="n" id="n-voltooid"></span><span class="tn">Voltooid</span></button>
-    </div>
+    <nav class="chips" aria-label="Filters">
+      <button class="chip" data-lijst="vandaag">Vandaag <span class="n" id="n-vandaag">0</span></button>
+      <button class="chip" data-lijst="gepland">Gepland <span class="n" id="n-gepland">0</span></button>
+      <button class="chip" data-lijst="alle">Alles <span class="n" id="n-alle">0</span></button>
+      <button class="chip" data-lijst="voltooid">Klaar <span class="n" id="n-voltooid"></span></button>
+    </nav>
+    <h2 class="kopje">Eerst aan de beurt</h2>
+    <ul class="taken card eerst" id="eerst"></ul>
     <h2 class="kopje">Mijn lijsten</h2>
     <ul class="lijsten card" id="lijsten"></ul>
     <div class="zijonder">

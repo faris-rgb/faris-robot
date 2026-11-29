@@ -1,5 +1,5 @@
 // Service worker: maakt de app offline te openen en toont pushmeldingen.
-const CACHE = 'herinneringen-v2';
+const CACHE = 'herinneringen-v3';
 const BESTANDEN = ['./', 'index.html', 'style.css', 'app.js', 'poppetje.png', 'icon-192.png', 'apple-touch-icon.png', '../vendor/supabase.js', '../config.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BESTANDEN)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -9,8 +9,8 @@ self.addEventListener('fetch', e => {
   e.respondWith(fetch(e.request).then(r => { const k = r.clone(); caches.open(CACHE).then(c => c.put(e.request, k)); return r; }).catch(() => caches.match(e.request)));
 });
 self.addEventListener('push', e => {
-  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Herinnering', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Herinnering', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag }));
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Mijn taken', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Mijn taken', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

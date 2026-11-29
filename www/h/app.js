@@ -10,7 +10,7 @@ const tijd5 = t => t ? String(t).slice(0, 5) : '';
 const DAGEN = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
 const MND = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 const VAPID = 'BD4R2H-rfoZlJYRNGw1OC236bQZDsx8TW8qXfe2CH3ayan195bAlDkJBF8Nhe--Rmj9U8rcnlBAhh9HAMvOqOow';
-const KLEUREN = ['#0a84ff','#ff453a','#ff9f0a','#ffd60a','#30d158','#bf5af2','#ac8e68','#64d2ff'];
+const KLEUREN = ['#3a4fc4','#ff453a','#ff9f0a','#ffd60a','#30d158','#bf5af2','#ac8e68','#64d2ff'];
 const LIJSTICOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="7" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="5" cy="17" r="1.8"/><rect x="9" y="6" width="11" height="2.2" rx="1.1"/><rect x="9" y="11" width="11" height="2.2" rx="1.1"/><rect x="9" y="16" width="11" height="2.2" rx="1.1"/></g></svg>';
 
 const cfg = window.ROBOT_CONFIG || {};
@@ -34,7 +34,7 @@ const isLaat = t => { const m = moment(t); return !t.klaar && m && m < new Date(
 const sleutel = t => (t.deadline || '9999-99-99') + ' ' + (tijd5(t.tijd) || '99:99') + ' ' + (t.gemaakt || '');
 const sorteer = (a, b) => sleutel(a) < sleutel(b) ? -1 : sleutel(a) > sleutel(b) ? 1 : 0;
 const kleurVan = slug => (lijsten.find(l => l.slug === slug) || {}).kleur || KLEUREN[0];
-const naamVan = slug => (lijsten.find(l => l.slug === slug) || {}).naam || 'Herinneringen';
+const naamVan = slug => (lijsten.find(l => l.slug === slug) || {}).naam || 'Algemeen';
 
 /* ---------- filters ---------- */
 const zichtbaar = () => taken.filter(t => !t.verwijderd);
@@ -45,18 +45,20 @@ const sets = {
   alle: () => open().sort(sorteer),
   voltooid: () => zichtbaar().filter(t => t.klaar).sort((a, b) => sorteer(b, a)),
 };
-const titels = { vandaag: 'Vandaag', gepland: 'Gepland', alle: 'Alle', voltooid: 'Voltooid' };
-const kleuren = { vandaag: '#0a84ff', gepland: '#ff453a', alle: '#636366', voltooid: '#8e8e93' };
+const titels = { vandaag: 'Vandaag', gepland: 'Gepland', alle: 'Alles', voltooid: 'Klaar' };
+const kleuren = { vandaag: '#3a4fc4', gepland: '#c8553d', alle: '#5b5f86', voltooid: '#8a8799' };
 
 /* ---------- tekenen ---------- */
 function render() {
   if (!user) return;
   for (const k of Object.keys(sets)) { const el = $('n-' + k); if (el) el.textContent = k === 'voltooid' ? '' : sets[k]().length; }
-  document.querySelectorAll('.tegel').forEach(b => b.classList.toggle('aan', b.dataset.lijst === huidige));
+  document.querySelectorAll('.chip').forEach(b => b.classList.toggle('aan', b.dataset.lijst === huidige));
   $('lijsten').innerHTML = lijsten.map(l => {
     const n = open().filter(t => t.project_slug === l.slug).length;
     return `<li class="${l.slug === huidige ? 'aan' : ''}"><button data-lijst="${esc(l.slug)}"><span class="bol" style="background:${esc(l.kleur || KLEUREN[0])}">${LIJSTICOON}</span><span class="naam">${esc(l.naam)}</span><span class="tel">${n}</span></button></li>`;
   }).join('');
+  const e = sets.alle().slice(0, 6);
+  $('eerst').innerHTML = e.map(t => regel(t, true)).join('') || '<li class="leeg">Alles is klaar. Goed bezig!</li>';
   begroeting();
   renderLijst();
 }
@@ -90,7 +92,7 @@ function renderLijst() {
   } else {
     html = open().filter(t => t.project_slug === huidige).sort(sorteer).map(t => regel(t, false)).join('');
   }
-  $('taken').innerHTML = html || `<li class="leeg">${huidige === 'voltooid' ? 'Nog niks voltooid' : 'Geen herinneringen'}</li>`;
+  $('taken').innerHTML = html || `<li class="leeg">${huidige === 'voltooid' ? 'Nog niks klaar' : 'Niks te doen hier'}</li>`;
 }
 
 function begroeting() {
@@ -105,7 +107,7 @@ function begroeting() {
 
 /* ---------- navigatie ---------- */
 function kies(lijst) { huidige = lijst; $('app').classList.add('lijst-open'); render(); window.scrollTo(0, 0); }
-$('zij').addEventListener('click', e => { const b = e.target.closest('[data-lijst]'); if (b) kies(b.dataset.lijst); });
+$('zij').addEventListener('click', e => { const b = e.target.closest('button[data-lijst]'); if (b) kies(b.dataset.lijst); });
 $('terug').onclick = () => { $('app').classList.remove('lijst-open'); };
 $('pop').onclick = () => { const p = $('pop'); p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; };
 
@@ -113,7 +115,7 @@ $('pop').onclick = () => { const p = $('pop'); p.style.animation = 'none'; void 
 const info = t => { $('info').textContent = t; clearTimeout(info.t); if (t) info.t = setTimeout(() => { $('info').textContent = ''; }, 6000); };
 async function doe(q) { const { error } = await q; if (error) info('Dat lukte niet: ' + error.message); return !error; }
 
-$('taken').addEventListener('click', async e => {
+async function klikTaak(e) {
   const v = e.target.closest('[data-vink]');
   if (v) {
     const t = taken.find(x => x.id === v.dataset.vink); if (!t) return;
@@ -123,7 +125,9 @@ $('taken').addEventListener('click', async e => {
     return;
   }
   const o = e.target.closest('[data-open]'); if (o) openBlad(taken.find(x => x.id === o.dataset.open));
-});
+}
+$('taken').addEventListener('click', klikTaak);
+$('eerst').addEventListener('click', klikTaak);
 
 function vulLijstkeuze(sel) { $('lijstkeuze').innerHTML = lijsten.map(l => `<option value="${esc(l.slug)}">${esc(l.naam)}</option>`).join(''); $('lijstkeuze').value = sel; }
 function openBlad(t) {
@@ -146,7 +150,7 @@ $('blad').addEventListener('close', async () => {
   const tijd = f.tijd.value || null, deadline = f.deadline.value || (tijd ? vandaag() : null);
   const velden = { titel, notitie: f.notitie.value.trim() || null, deadline, tijd, project_slug: f.lijst.value };
   if (bewerk) { Object.assign(bewerk, velden); render(); await doe(sb.from('taken').update(velden).eq('id', bewerk.id)); }
-  else { await doe(sb.from('taken').insert({ ...velden, klaar: false, verwijderd: false, bron: 'Herinneringen-app' })); await laad(); }
+  else { await doe(sb.from('taken').insert({ ...velden, klaar: false, verwijderd: false, bron: 'Mijn taken-app' })); await laad(); }
 });
 $('bladform').addEventListener('submit', e => { if (e.submitter && e.submitter.value === 'bewaar' && !$('bladform').titel.value.trim()) { e.preventDefault(); } });
 $('verwijder').onclick = async () => {
@@ -175,7 +179,7 @@ async function laad() {
   if (p.error || t.error) { info('Laden lukte niet. Heb je internet?'); return; }
   lijsten = p.data; taken = t.data;
   if (!lijsten.length) {
-    await sb.from('projecten').insert({ slug: 'herinneringen', naam: 'Herinneringen', kleur: KLEUREN[0], kijkt: true });
+    await sb.from('projecten').insert({ slug: 'herinneringen', naam: 'Algemeen', kleur: KLEUREN[0], kijkt: true });
     const r = await sb.from('projecten').select('id,slug,naam,kleur').order('naam'); lijsten = r.data || [];
   }
   for (const s of new Set(taken.map(x => x.project_slug))) if (!lijsten.some(l => l.slug === s)) lijsten.push({ slug: s, naam: s, kleur: KLEUREN[0] });
