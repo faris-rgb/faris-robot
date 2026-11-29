@@ -89,6 +89,7 @@ const kleuren = { vandaag: '#3a4fc4', gepland: '#c8553d', alle: '#5b5f86', volto
 
 /* ---------- tekenen ---------- */
 function render() {
+  if (window.mijnMac && window.mijnMac.aantal) window.mijnMac.aantal(user ? sets.vandaag().length : 0);
   if (!user) return;
   for (const k of Object.keys(sets)) { const el = $('n-' + k); if (el) el.textContent = k === 'voltooid' ? '' : sets[k]().length; }
   document.querySelectorAll('.chip').forEach(b => b.classList.toggle('aan', b.dataset.lijst === huidige));
@@ -294,11 +295,12 @@ const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p
 let swReg = null;
 // Mac-app: geen pushserver nodig, de app geeft zelf een melding op de geplande tijd (zolang hij aan staat).
 const MAC = !!window.mijnMac;
+function meldAan(knop, aan) { knop.hidden = false; knop.disabled = aan; knop.textContent = aan ? 'Meldingen staan aan ✓' : 'Meldingen aanzetten'; }
 function startMacMeldingen() {
-  if (startMacMeldingen.bezig) { $('meldknop').hidden = localStorage.getItem('mtMacMeld') === '1'; return; } startMacMeldingen.bezig = true;
+  if (startMacMeldingen.bezig) { meldAan($('meldknop'), localStorage.getItem('mtMacMeld') === '1'); return; } startMacMeldingen.bezig = true;
   const knop = $('meldknop'), aan = () => localStorage.getItem('mtMacMeld') === '1';
-  const zet = () => { knop.hidden = aan(); };
-  knop.textContent = 'Meldingen aanzetten'; zet();
+  const zet = () => meldAan(knop, aan());
+  zet();
   knop.onclick = async () => {
     const p = await Notification.requestPermission();
     if (p !== 'granted') { info('Meldingen staan uit. Zet ze aan in Systeeminstellingen → Berichtgeving → Mijn to-do\'s.'); return; }
@@ -335,14 +337,14 @@ async function toonMeldknop() {
     return;
   }
   let sub = null; try { sub = await swReg.pushManager.getSubscription(); } catch (e) {}
-  if (sub && Notification.permission === 'granted') { knop.hidden = true; bewaarAbo(sub); return; }
-  knop.hidden = false; knop.textContent = 'Meldingen aanzetten';
+  if (sub && Notification.permission === 'granted') { meldAan(knop, true); bewaarAbo(sub); return; }
+  meldAan(knop, false);
   knop.onclick = async () => {
     try {
       const p = await Notification.requestPermission();
       if (p !== 'granted') { info('Meldingen staan uit. Je kunt ze aanzetten in Instellingen → Meldingen.'); return; }
       const s = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
-      if (await bewaarAbo(s)) { knop.hidden = true; toast('Meldingen staan aan!', 'hart'); info('Meldingen staan aan. Je krijgt een melding op het moment dat een taak gepland is.'); }
+      if (await bewaarAbo(s)) { meldAan(knop, true); toast('Meldingen staan aan!', 'hart'); info('Meldingen staan aan. Je krijgt een melding op het moment dat een taak gepland is.'); }
     } catch (e) { info('Meldingen aanzetten lukte niet.'); }
   };
 }

@@ -15,7 +15,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -57,10 +57,14 @@
     <ul class="lijsten card" id="lijsten"></ul>
     <div class="zijonder">
       <button class="link" id="nieuwelijst">+ Lijst toevoegen</button>
-      <button class="link" id="meldknop" hidden>Meldingen aanzetten</button>
-      <button class="link" id="uitlegknop">Uitleg opnieuw krijgen</button>
-      <button class="link stil" id="uitlog">Uitloggen</button>
     </div>
+    <h2 class="kopje">Instellingen</h2>
+    <div class="card instellingen">
+      <button class="instelrij" id="meldknop" hidden>Meldingen aanzetten</button>
+      <button class="instelrij" id="uitlegknop">Uitleg opnieuw krijgen</button>
+      <button class="instelrij stil" id="uitlog">Uitloggen</button>
+    </div>
+    <p class="hint instelhint">Meldingen staan aan? Dan krijg je een berichtje precies op de tijd die je bij een taak kiest. Een tijd kiezen hoeft niet: een taak zonder tijd geeft geen melding.</p>
     <p class="info" id="info"></p>
     <button class="info syncinfo" id="syncinfo" type="button"></button>
   </aside>
@@ -118,6 +122,6 @@
 </div>
 <script src="../vendor/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
