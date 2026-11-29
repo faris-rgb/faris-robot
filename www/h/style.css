@@ -114,11 +114,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .gat{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,10,25,.72);transition:all .3s ease;pointer-events:none}
 .gat.leeg{width:0;height:0;left:50%;top:40%}
 .tourkaart{position:fixed;left:12px;right:12px;max-width:440px;margin:0 auto;background:var(--card);border-radius:20px;padding:14px;display:flex;gap:10px;align-items:flex-end;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:top .3s ease,bottom .3s ease}
-.tourpop{width:84px;height:auto;flex:none;animation:zwaai 2.4s ease-in-out 1}
+.tourpop{width:72px;height:auto;flex:none;animation:zwaai 2.4s ease-in-out 1}
 .tourtekst{flex:1}
 .tourtekst b{font-size:19px;display:block;margin-bottom:4px}
 .tourtekst p{margin:0 0 10px;font-size:16px;line-height:1.4}
 .tourknoppen{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.tourvolg{background:var(--blue);color:#fff;font-weight:700;min-height:44px;padding:0 18px;border-radius:22px}
-.stippen{display:flex;gap:5px}.stippen i{width:7px;height:7px;border-radius:50%;background:var(--line)}.stippen i.aan{background:var(--blue)}
+.tourvolg{background:var(--blue);color:#fff;font-weight:700;min-height:44px;padding:0 16px;border-radius:22px;white-space:nowrap}
+.tourknoppen .link{min-height:44px;font-size:15px}
+.stippen{color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.gat,.tourkaart{transition:none}.tourpop{animation:none}}

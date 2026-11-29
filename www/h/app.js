@@ -311,7 +311,7 @@ function toonStap() {
   const s = tourLijst[tourStap], el = s.el ? s.el() : null;
   $('tourtitel').textContent = s.t; $('tourzin').textContent = s.z;
   $('tourvolg').textContent = tourStap === tourLijst.length - 1 ? 'Begin' : 'Volgende';
-  $('stippen').innerHTML = tourLijst.map((_, i) => '<i class="' + (i === tourStap ? 'aan' : '') + '"></i>').join('');
+  $('stippen').textContent = (tourStap + 1) + ' / ' + tourLijst.length;
   const gat = $('gat'), kaart = $('tourkaart');
   if (!el || !el.getClientRects().length) { gat.className = 'gat leeg'; gat.removeAttribute('style'); kaart.style.top = ''; kaart.style.bottom = 'calc(24px + env(safe-area-inset-bottom))'; return; }
   el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
