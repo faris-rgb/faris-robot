@@ -35,7 +35,7 @@ if (DEMO) {
   sb = {
     from: t => ({
       select() { const p = Promise.resolve({ data: db[t].map(x => ({ ...x })), error: null }); p.order = () => p; return p; },
-      insert(o) { db[t].push({ ...o, id: 'n' + Date.now(), gemaakt: new Date().toISOString() }); return ok(); },
+      insert(o) { const id = 'n' + Date.now(); db[t].push({ ...o, id, gemaakt: new Date().toISOString() }); const p = ok(); p.select = () => ({ single: () => Promise.resolve({ data: { id }, error: null }) }); return p; },
       update(v) { return { eq: (k, val) => { db[t].filter(x => x[k] === val).forEach(x => Object.assign(x, v)); return ok(); } }; },
       upsert: ok,
     }),
@@ -159,11 +159,38 @@ setInterval(() => { if (!document.hidden && $('tour').hidden) knipoog($('pop'));
 const info = t => { $('info').textContent = t; clearTimeout(info.t); if (t) info.t = setTimeout(() => { $('info').textContent = ''; }, 6000); };
 async function doe(q) { const { error } = await q; if (error) info('Dat lukte niet: ' + error.message); return !error; }
 
+/* ---------- terugdraaien (Cmd+Z) ---------- */
+const stappen = [];
+function onthoud(tabel, id, oud) { stappen.push({ tabel, id, oud }); if (stappen.length > 50) stappen.shift(); }
+async function ongedaan() {
+  const s = stappen.pop();
+  if (!s) { info('Er is niks om terug te draaien.'); return; }
+  const lijst = s.tabel === 'taken' ? taken : lijsten, x = lijst.find(r => r.id === s.id);
+  if (x) Object.assign(x, s.oud);
+  render(); if (typeof renderLijst === 'function' && !(huidige in sets)) renderLijst();
+  if (await doe(sb.from(s.tabel).update(s.oud).eq('id', s.id))) toast('Teruggedraaid', 'schouders');
+  if (!x) laad();
+}
+function cmdZ() {
+  const el = document.activeElement;
+  if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) { document.execCommand('undo'); return; }
+  if (document.querySelector('dialog[open]') || !$('tour').hidden || !user) return;
+  ongedaan();
+}
+if (window.mijnMac && window.mijnMac.opCmdZ) window.mijnMac.opCmdZ(cmdZ);
+else document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
+    const el = document.activeElement;
+    if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+    e.preventDefault(); cmdZ();
+  }
+});
+
 async function klikTaak(e) {
   const v = e.target.closest('[data-vink]');
   if (v) {
     const t = taken.find(x => x.id === v.dataset.vink); if (!t) return;
-    const nieuw = !t.klaar; t.klaar = nieuw; v.closest('li').classList.toggle('klaar', nieuw);
+    const nieuw = !t.klaar; onthoud('taken', t.id, { klaar: !nieuw }); t.klaar = nieuw; v.closest('li').classList.toggle('klaar', nieuw);
     if (nieuw) toast(PRIJS[Math.floor(Math.random() * PRIJS.length)], Math.random() < .5 ? 'sterren' : 'juichen');
     setTimeout(render, 650);
     await doe(sb.from('taken').update({ klaar: nieuw }).eq('id', t.id));
@@ -194,13 +221,13 @@ $('blad').addEventListener('close', async () => {
   const f = $('bladform'), titel = f.titel.value.trim(); if (!titel) return;
   const tijd = f.tijd.value || null, deadline = f.deadline.value || (tijd ? vandaag() : null);
   const velden = { titel, notitie: f.notitie.value.trim() || null, deadline, tijd, project_slug: f.lijst.value };
-  if (bewerk) { Object.assign(bewerk, velden); render(); await doe(sb.from('taken').update(velden).eq('id', bewerk.id)); }
-  else { if (await doe(sb.from('taken').insert({ ...velden, klaar: false, verwijderd: false, bron: "Mijn to-do's-app" }))) toast('Staat erop!', 'idee'); await laad(); }
+  if (bewerk) { onthoud('taken', bewerk.id, { titel: bewerk.titel, notitie: bewerk.notitie ?? null, deadline: bewerk.deadline ?? null, tijd: bewerk.tijd ?? null, project_slug: bewerk.project_slug }); Object.assign(bewerk, velden); render(); await doe(sb.from('taken').update(velden).eq('id', bewerk.id)); }
+  else { const r = await sb.from('taken').insert({ ...velden, klaar: false, verwijderd: false, bron: "Mijn to-do's-app" }).select('id').single(); if (r.error) info('Dat lukte niet: ' + r.error.message); else { onthoud('taken', r.data.id, { verwijderd: true }); toast('Staat erop!', 'idee'); } await laad(); }
 });
 $('bladform').addEventListener('submit', e => { if (e.submitter && e.submitter.value === 'bewaar' && !$('bladform').titel.value.trim()) { e.preventDefault(); } });
 $('verwijder').onclick = async () => {
   if (!bewerk) return; const t = bewerk; $('blad').close('annuleer');
-  t.verwijderd = true; render(); await doe(sb.from('taken').update({ verwijderd: true }).eq('id', t.id));
+  onthoud('taken', t.id, { verwijderd: false }); t.verwijderd = true; render(); await doe(sb.from('taken').update({ verwijderd: true }).eq('id', t.id));
 };
 
 /* nieuwe lijst */
@@ -227,6 +254,7 @@ $('lijstblad').addEventListener('close', async () => {
   if ($('lijstblad').returnValue !== 'bewaar') return;
   const f = $('lijstform'), naam = f.naam.value.trim(), emoji = f.emoji.value.trim().slice(0, 8) || null; if (!naam) return;
   if (bewerkLijst) {
+    onthoud('projecten', bewerkLijst.id, { naam: bewerkLijst.naam, emoji: bewerkLijst.emoji ?? null, kleur: bewerkLijst.kleur ?? null });
     if (await doe(sb.from('projecten').update({ naam, emoji, kleur: nieuweKleur }).eq('id', bewerkLijst.id))) { await laad(); }
     return;
   }

@@ -32,7 +32,7 @@ app.whenReady().then(() => {
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: app.name, submenu: [{ role: 'about', label: "Over Mijn to-do's" }, { type: 'separator' }, { role: 'hide', label: 'Verberg' }, { role: 'quit', label: "Stop Mijn to-do's" }] },
-    { label: 'Wijzig', submenu: [{ role: 'undo', label: 'Herstel' }, { role: 'redo', label: 'Opnieuw' }, { type: 'separator' }, { role: 'cut', label: 'Knip' }, { role: 'copy', label: 'Kopieer' }, { role: 'paste', label: 'Plak' }, { role: 'selectAll', label: 'Selecteer alles' }] },
+    { label: 'Wijzig', submenu: [{ label: 'Herstel', accelerator: 'CmdOrCtrl+Z', click: () => { if (win) win.webContents.send('cmdz'); } }, { role: 'redo', label: 'Opnieuw' }, { type: 'separator' }, { role: 'cut', label: 'Knip' }, { role: 'copy', label: 'Kopieer' }, { role: 'paste', label: 'Plak' }, { role: 'selectAll', label: 'Selecteer alles' }] },
     { label: 'Venster', submenu: [{ role: 'minimize', label: 'Minimaliseer' }, { role: 'reload', label: 'Laad opnieuw' }, { role: 'togglefullscreen', label: 'Volledig scherm' }] }
   ]));
   ipcMain.on('toon', () => { if (win) { win.show(); win.focus(); } });
