@@ -194,7 +194,7 @@ $('blad').addEventListener('close', async () => {
   const tijd = f.tijd.value || null, deadline = f.deadline.value || (tijd ? vandaag() : null);
   const velden = { titel, notitie: f.notitie.value.trim() || null, deadline, tijd, project_slug: f.lijst.value };
   if (bewerk) { Object.assign(bewerk, velden); render(); await doe(sb.from('taken').update(velden).eq('id', bewerk.id)); }
-  else { await doe(sb.from('taken').insert({ ...velden, klaar: false, verwijderd: false, bron: 'Mijn taken-app' })); await laad(); }
+  else { if (await doe(sb.from('taken').insert({ ...velden, klaar: false, verwijderd: false, bron: 'Mijn taken-app' }))) toast('Staat erop!', 'idee'); await laad(); }
 });
 $('bladform').addEventListener('submit', e => { if (e.submitter && e.submitter.value === 'bewaar' && !$('bladform').titel.value.trim()) { e.preventDefault(); } });
 $('verwijder').onclick = async () => {
@@ -231,7 +231,7 @@ $('lijstblad').addEventListener('close', async () => {
   }
   let slug = naam.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'lijst';
   if (lijsten.some(l => l.slug === slug)) slug += '-' + Date.now().toString(36);
-  if (await doe(sb.from('projecten').insert({ slug, naam, emoji, kleur: nieuweKleur, kijkt: true }))) { await laad(); kies(slug); }
+  if (await doe(sb.from('projecten').insert({ slug, naam, emoji, kleur: nieuweKleur, kijkt: true }))) { await laad(); kies(slug); toast('Nieuwe lijst gemaakt!', 'lijst'); }
 });
 
 /* ---------- gegevens ---------- */
@@ -311,7 +311,7 @@ async function toonMeldknop() {
       const p = await Notification.requestPermission();
       if (p !== 'granted') { info('Meldingen staan uit. Je kunt ze aanzetten in Instellingen → Meldingen.'); return; }
       const s = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
-      if (await bewaarAbo(s)) { knop.hidden = true; info('Meldingen staan aan. Je krijgt een melding op het moment dat een taak gepland is.'); }
+      if (await bewaarAbo(s)) { knop.hidden = true; toast('Meldingen staan aan!', 'hart'); info('Meldingen staan aan. Je krijgt een melding op het moment dat een taak gepland is.'); }
     } catch (e) { info('Meldingen aanzetten lukte niet.'); }
   };
 }
@@ -360,7 +360,7 @@ function plaatsKaart(el) {
   else { kaart.style.top = ''; kaart.style.bottom = 'calc(24px + env(safe-area-inset-bottom))'; }
 }
 function toonKaart(titel, zin, el, knop, naVerder, pose) {
-  zetTourPose(pose === undefined ? 'idee' : pose);
+  zetTourPose(pose || null); // de zwaaiende is altijd de uitlegger
   $('tourtitel').textContent = titel; $('tourzin').textContent = zin; $('tourvolg').textContent = knop || 'Oké';
   $('maatjeform').hidden = true; $('tourvolg').disabled = false;
   $('tour').hidden = false; tipVerder = naVerder; $('tourvolg').focus();
@@ -379,7 +379,7 @@ document.addEventListener('click', e => {
       await bewaarMeta({ tips: [...gezienTips(), tip.k] });
       if (tip.k === 'sorteer') { el.focus(); try { el.showPicker && el.showPicker(); } catch (x) {} }
       else if (tip.k !== 'sync') el.click();
-    }, tip.k === 'sync' ? 'laptop' : tip.k === 'pop' ? null : 'idee');
+    });
     return;
   }
 }, true);
@@ -388,18 +388,18 @@ function welkom() {
   if (meta().maatje && !DEMO) return;
   $('tourtitel').textContent = 'Hoi' + (meta().naam ? ' ' + meta().naam : '') + '! Ik ben je nieuwe takenmaatje.';
   $('tourzin').textContent = 'Ik heb nog geen naam. Hoe wil je mij noemen?';
-  zetTourPose('lijst'); $('maatjeform').hidden = false; $('maatjeinput').value = ''; $('tourvolg').textContent = 'Verder'; $('tourvolg').disabled = true;
+  zetTourPose(null); $('maatjeform').hidden = false; $('maatjeinput').value = ''; $('tourvolg').textContent = 'Verder'; $('tourvolg').disabled = true;
   $('tour').hidden = false; plaatsKaart(null); setTimeout(() => $('maatjeinput').focus(), 100);
   tipVerder = async () => {
     const n = $('maatjeinput').value.trim().slice(0, 20) || 'Maatje';
     await bewaarMeta({ maatje: n }); toonMaatje();
-    toonKaart('Leuk, vanaf nu heet ik ' + n + '!', 'Ik leg niet alles in één keer uit. Tik je voor het eerst op iets, bijvoorbeeld op de knop Nieuwe taak? Dan vertel ik je eerst wat het doet. Daarna werkt het knopje gewoon.', null, 'Oké, begrijp ik', 'hart');
+    toonKaart('Leuk, vanaf nu heet ik ' + n + '!', 'Ik leg niet alles in één keer uit. Tik je voor het eerst op iets, bijvoorbeeld op de knop Nieuwe taak? Dan vertel ik je eerst wat het doet. Daarna werkt het knopje gewoon.', null, 'Oké, begrijp ik');
   };
 }
 $('maatjeinput').addEventListener('input', () => { $('tourvolg').disabled = !$('maatjeinput').value.trim(); });
 $('maatjeform').addEventListener('submit', e => { e.preventDefault(); if ($('maatjeinput').value.trim()) $('tourvolg').click(); });
 function toonMaatje() { $('maatjenaam').textContent = meta().maatje || ''; }
-$('uitlegknop').onclick = async () => { await bewaarMeta({ tips: [] }); toonKaart('Ik leg alles opnieuw uit', 'Tik ergens op, dan vertel ik je eerst wat het doet.', null, 'Oké', 'idee'); };
+$('uitlegknop').onclick = async () => { await bewaarMeta({ tips: [] }); toonKaart('Ik leg alles opnieuw uit', 'Tik ergens op, dan vertel ik je eerst wat het doet.', null, 'Oké'); };
 $('nieuwthuis').onclick = () => { if (huidige in sets) huidige = 'vandaag'; openBlad(null); };
 
 /* ---------- inloggen ---------- */
