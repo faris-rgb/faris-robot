@@ -1,6 +1,6 @@
 // Service worker: maakt de app offline te openen en toont pushmeldingen.
-const CACHE = 'herinneringen-v7';
-const BESTANDEN = ['./', 'index.html', 'style.css?v=5', 'app.js?v=7', 'poppetje.png', 'icon-192.png', 'apple-touch-icon.png', '../vendor/supabase.js', '../config.js'];
+const CACHE = 'herinneringen-v8';
+const BESTANDEN = ['./', 'index.html', 'style.css?v=5', 'app.js?v=8', 'poppetje.png', 'icon-192.png', 'apple-touch-icon.png', '../vendor/supabase.js', '../config.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BESTANDEN)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

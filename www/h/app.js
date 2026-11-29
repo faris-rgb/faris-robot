@@ -295,6 +295,7 @@ function stappen() {
     { el: () => $('nieuwelijst'), t: 'Nieuwe lijst', z: 'Wil je een eigen lijst? Tik hier, kies een naam en een kleur.' },
     { el: () => $('meldknop').hidden ? null : $('meldknop'), t: 'Meldingen', z: 'Tik hier en daarna op Sta toe. Dan krijg je een seintje op het moment dat een taak gepland is.' },
     { el: () => $('syncinfo'), t: 'Wat betekent dit?', z: 'Hier zie je wanneer je laatst op je andere apparaat was. Staat er "Laatst gesynchroniseerd met je iPhone om 19:21"? Dan waren om 19:21 je taken op je iPhone en hier precies hetzelfde. Alles wat je daarna verandert, komt vanzelf op allebei.' },
+    { el: () => $('syncinfo'), t: 'Alleen met internet', z: 'Synchroniseren gebeurt alleen als je internet hebt, via wifi of je mobiele data. Heb je even geen internet? Dan zie je je taken nog wel, en zodra je weer internet hebt, wordt alles weer gelijk.' },
     { el: () => $('pop'), t: 'Klaar!', z: 'Zo werkt het. Wil je deze uitleg nog een keer zien? Tik dan op mij, of op Uitleg bekijken onderaan.' },
   ];
 }
