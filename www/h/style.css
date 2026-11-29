@@ -147,3 +147,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tourpop{width:72px}
 @keyframes knipoog{0%{opacity:0}38%{opacity:1}52%{opacity:0}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.popwrap .knip{animation:none}}
+
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:8px 16px 8px 8px;display:flex;align-items:center;gap:10px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:toast 1.8s ease both}
+.toast img{width:52px;height:auto}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,16px) scale(.9)}12%,80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,8px)}}
+.leeg img{display:block;width:110px;margin:0 auto 8px}

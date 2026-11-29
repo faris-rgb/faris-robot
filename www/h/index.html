@@ -15,7 +15,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -105,11 +105,12 @@
 </dialog>
 
 <!-- rondleiding -->
+<div class="toast" id="toast" hidden><img id="toastimg" alt=""><span id="toasttekst"></span></div>
 <!-- uitleg door het poppetje -->
 <div id="tour" class="tour" hidden>
   <div class="gat leeg" id="gat"></div>
   <div class="tourkaart" id="tourkaart" role="dialog" aria-live="polite" aria-label="Uitleg">
-    <span class="popwrap tourpop"><img src="poppetje.png" alt=""><img src="poppetje-knipoog.png" alt="" class="knip"></span>
+    <span class="popwrap tourpop"><img src="poppetje.png" alt="" id="tourpopimg"><img src="poppetje-knipoog.png" alt="" class="knip" id="tourknip"></span>
     <div class="tourtekst"><b id="tourtitel"></b><p id="tourzin"></p>
       <form id="maatjeform" hidden><input id="maatjeinput" maxlength="20" placeholder="Typ een naam voor mij" autocomplete="off" autocorrect="off" aria-label="Naam voor je takenmaatje"></form>
       <div class="tourknoppen"><span></span><button class="tourvolg" id="tourvolg" type="button">Oké</button></div></div>
@@ -117,6 +118,6 @@
 </div>
 <script src="../vendor/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

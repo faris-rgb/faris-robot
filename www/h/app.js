@@ -97,7 +97,7 @@ function render() {
     return `<li class="${l.slug === huidige ? 'aan' : ''}"><button data-lijst="${esc(l.slug)}">${l.emoji ? `<span class="bol emoji">${esc(l.emoji)}</span>` : `<span class="bol" style="background:${esc(l.kleur || KLEUREN[0])}">${LIJSTICOON}</span>`}<span class="naam">${esc(l.naam)}</span><span class="tel">${n}</span></button></li>`;
   }).join('');
   const e = sets.alle().slice(0, 6);
-  $('eerst').innerHTML = e.map(t => regel(t, true)).join('') || '<li class="leeg">Alles is klaar. Goed bezig!</li>';
+  $('eerst').innerHTML = e.map(t => regel(t, true)).join('') || `<li class="leeg"><img src="${POSE('aureool')}" alt="">Alles is klaar. Goed bezig!</li>`;
   begroeting();
   renderLijst();
 }
@@ -133,7 +133,7 @@ function renderLijst() {
   } else {
     html = opVolgorde(open().filter(t => t.project_slug === huidige)).map(t => regel(t, false)).join('');
   }
-  $('taken').innerHTML = html || `<li class="leeg">${huidige === 'voltooid' ? 'Nog niks klaar' : 'Niks te doen hier'}</li>`;
+  $('taken').innerHTML = html || `<li class="leeg"><img src="${POSE(huidige === 'voltooid' ? 'schouders' : 'aureool')}" alt="">${huidige === 'voltooid' ? 'Nog niks klaar' : 'Niks te doen hier'}</li>`;
 }
 
 function begroeting() {
@@ -163,6 +163,7 @@ async function klikTaak(e) {
   if (v) {
     const t = taken.find(x => x.id === v.dataset.vink); if (!t) return;
     const nieuw = !t.klaar; t.klaar = nieuw; v.closest('li').classList.toggle('klaar', nieuw);
+    if (nieuw) toast(PRIJS[Math.floor(Math.random() * PRIJS.length)], Math.random() < .5 ? 'sterren' : 'juichen');
     setTimeout(render, 650);
     await doe(sb.from('taken').update({ klaar: nieuw }).eq('id', t.id));
     return;
@@ -321,6 +322,12 @@ async function bewaarAbo(s) {
 }
 
 
+/* ---------- poses ---------- */
+const POSE = n => 'poses/' + n + '.png';
+function zetTourPose(n) { $('tourpopimg').src = n ? POSE(n) : 'poppetje.png'; $('tourknip').hidden = !!n; }
+function toast(tekst, pose) { const t = $('toast'); $('toasttekst').textContent = tekst; $('toastimg').src = POSE(pose); t.hidden = true; void t.offsetWidth; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 1900); }
+const PRIJS = ['Goed gedaan!', 'Top!', 'Super!', 'Lekker bezig!', 'Yes, klaar!'];
+
 /* ---------- uitleg door het poppetje: pas als je ergens voor het eerst op tikt ---------- */
 const meta = () => (user && user.user_metadata) || {};
 const maatje = () => meta().maatje || 'je maatje';
@@ -352,7 +359,8 @@ function plaatsKaart(el) {
   if (r.top + r.height / 2 > innerHeight / 2) { kaart.style.bottom = ''; kaart.style.top = 'calc(16px + env(safe-area-inset-top))'; }
   else { kaart.style.top = ''; kaart.style.bottom = 'calc(24px + env(safe-area-inset-bottom))'; }
 }
-function toonKaart(titel, zin, el, knop, naVerder) {
+function toonKaart(titel, zin, el, knop, naVerder, pose) {
+  zetTourPose(pose === undefined ? 'idee' : pose);
   $('tourtitel').textContent = titel; $('tourzin').textContent = zin; $('tourvolg').textContent = knop || 'Oké';
   $('maatjeform').hidden = true; $('tourvolg').disabled = false;
   $('tour').hidden = false; tipVerder = naVerder; $('tourvolg').focus();
@@ -371,7 +379,7 @@ document.addEventListener('click', e => {
       await bewaarMeta({ tips: [...gezienTips(), tip.k] });
       if (tip.k === 'sorteer') { el.focus(); try { el.showPicker && el.showPicker(); } catch (x) {} }
       else if (tip.k !== 'sync') el.click();
-    });
+    }, tip.k === 'sync' ? 'laptop' : tip.k === 'pop' ? null : 'idee');
     return;
   }
 }, true);
@@ -380,18 +388,18 @@ function welkom() {
   if (meta().maatje && !DEMO) return;
   $('tourtitel').textContent = 'Hoi' + (meta().naam ? ' ' + meta().naam : '') + '! Ik ben je nieuwe takenmaatje.';
   $('tourzin').textContent = 'Ik heb nog geen naam. Hoe wil je mij noemen?';
-  $('maatjeform').hidden = false; $('maatjeinput').value = ''; $('tourvolg').textContent = 'Verder'; $('tourvolg').disabled = true;
+  zetTourPose('hoi'); $('maatjeform').hidden = false; $('maatjeinput').value = ''; $('tourvolg').textContent = 'Verder'; $('tourvolg').disabled = true;
   $('tour').hidden = false; plaatsKaart(null); setTimeout(() => $('maatjeinput').focus(), 100);
   tipVerder = async () => {
     const n = $('maatjeinput').value.trim().slice(0, 20) || 'Maatje';
     await bewaarMeta({ maatje: n }); toonMaatje();
-    toonKaart('Leuk, vanaf nu heet ik ' + n + '!', 'Ik leg niet alles in één keer uit. Tik je voor het eerst op iets, bijvoorbeeld op de knop Nieuwe taak? Dan vertel ik je eerst wat het doet. Daarna werkt het knopje gewoon.', null, 'Oké, begrijp ik');
+    toonKaart('Leuk, vanaf nu heet ik ' + n + '!', 'Ik leg niet alles in één keer uit. Tik je voor het eerst op iets, bijvoorbeeld op de knop Nieuwe taak? Dan vertel ik je eerst wat het doet. Daarna werkt het knopje gewoon.', null, 'Oké, begrijp ik', 'hart');
   };
 }
 $('maatjeinput').addEventListener('input', () => { $('tourvolg').disabled = !$('maatjeinput').value.trim(); });
 $('maatjeform').addEventListener('submit', e => { e.preventDefault(); if ($('maatjeinput').value.trim()) $('tourvolg').click(); });
 function toonMaatje() { $('maatjenaam').textContent = meta().maatje || ''; }
-$('uitlegknop').onclick = async () => { await bewaarMeta({ tips: [] }); toonKaart('Ik leg alles opnieuw uit', 'Tik ergens op, dan vertel ik je eerst wat het doet.', null, 'Oké'); };
+$('uitlegknop').onclick = async () => { await bewaarMeta({ tips: [] }); toonKaart('Ik leg alles opnieuw uit', 'Tik ergens op, dan vertel ik je eerst wat het doet.', null, 'Oké', 'idee'); };
 $('nieuwthuis').onclick = () => { if (huidige in sets) huidige = 'vandaag'; openBlad(null); };
 
 /* ---------- inloggen ---------- */
