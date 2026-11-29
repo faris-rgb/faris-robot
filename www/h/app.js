@@ -20,7 +20,7 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 if (DEMO) {
   const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return dagStr(x); };
   const db = {
-    projecten: [{ id: 'p1', slug: 'algemeen', naam: 'Algemeen', kleur: '#3a4fc4' }, { id: 'p2', slug: 'school', naam: 'School', kleur: '#30d158' }, { id: 'p3', slug: 'thuis', naam: 'Thuis', kleur: '#ff9f0a' }],
+    projecten: [{ id: 'p1', slug: 'algemeen', naam: 'Algemeen', kleur: '#3a4fc4' }, { id: 'p2', slug: 'school', naam: 'School', kleur: '#30d158', emoji: '📚' }, { id: 'p3', slug: 'thuis', naam: 'Thuis', kleur: '#ff9f0a', emoji: '🏠' }],
     taken: [
       { id: 't1', project_slug: 'school', titel: 'Huiswerk wiskunde', deadline: d(-1), tijd: '16:00', klaar: false, verwijderd: false, gemaakt: '1' },
       { id: 't2', project_slug: 'algemeen', titel: 'Boodschappen doen', notitie: 'Melk, brood, eieren', deadline: d(0), tijd: '19:00', klaar: false, verwijderd: false, gemaakt: '2' },
@@ -64,6 +64,16 @@ const sleutel = t => (t.deadline || '9999-99-99') + ' ' + (tijd5(t.tijd) || '99:
 const sorteer = (a, b) => sleutel(a) < sleutel(b) ? -1 : sleutel(a) > sleutel(b) ? 1 : 0;
 const kleurVan = slug => (lijsten.find(l => l.slug === slug) || {}).kleur || KLEUREN[0];
 const naamVan = slug => (lijsten.find(l => l.slug === slug) || {}).naam || 'Algemeen';
+const emojiVan = slug => (lijsten.find(l => l.slug === slug) || {}).emoji || '';
+const metEmoji = slug => (emojiVan(slug) ? emojiVan(slug) + ' ' : '') + naamVan(slug);
+let sortKeuze = (() => { try { return localStorage.getItem('mtSort') || 'datum'; } catch (e) { return 'datum'; } })();
+const SORTEER = {
+  datum: sorteer,
+  naam: (a, b) => String(a.titel).localeCompare(String(b.titel), 'nl'),
+  nieuw: (a, b) => String(b.gemaakt || '').localeCompare(String(a.gemaakt || '')),
+  lijst: (a, b) => naamVan(a.project_slug).localeCompare(naamVan(b.project_slug), 'nl') || sorteer(a, b),
+};
+const opVolgorde = r => r.slice().sort(SORTEER[sortKeuze] || sorteer);
 
 /* ---------- filters ---------- */
 const zichtbaar = () => taken.filter(t => !t.verwijderd);
@@ -84,7 +94,7 @@ function render() {
   document.querySelectorAll('.chip').forEach(b => b.classList.toggle('aan', b.dataset.lijst === huidige));
   $('lijsten').innerHTML = lijsten.map(l => {
     const n = open().filter(t => t.project_slug === l.slug).length;
-    return `<li class="${l.slug === huidige ? 'aan' : ''}"><button data-lijst="${esc(l.slug)}"><span class="bol" style="background:${esc(l.kleur || KLEUREN[0])}">${LIJSTICOON}</span><span class="naam">${esc(l.naam)}</span><span class="tel">${n}</span></button></li>`;
+    return `<li class="${l.slug === huidige ? 'aan' : ''}"><button data-lijst="${esc(l.slug)}">${l.emoji ? `<span class="bol emoji">${esc(l.emoji)}</span>` : `<span class="bol" style="background:${esc(l.kleur || KLEUREN[0])}">${LIJSTICOON}</span>`}<span class="naam">${esc(l.naam)}</span><span class="tel">${n}</span></button></li>`;
   }).join('');
   const e = sets.alle().slice(0, 6);
   $('eerst').innerHTML = e.map(t => regel(t, true)).join('') || '<li class="leeg">Alles is klaar. Goed bezig!</li>';
@@ -100,26 +110,28 @@ function regel(t, toonLijst) {
     <div class="tekst" data-open="${esc(t.id)}"><div class="t">${esc(t.titel)}</div>
       ${t.notitie ? `<div class="d">${esc(t.notitie)}</div>` : ''}
       ${d ? `<div class="d ${cls}">${esc(d)}</div>` : ''}
-      ${toonLijst ? `<div class="lijstnaam">${esc(naamVan(t.project_slug))}</div>` : ''}</div></li>`;
+      ${toonLijst ? `<div class="lijstnaam">${esc(metEmoji(t.project_slug))}</div>` : ''}</div></li>`;
 }
 
 function renderLijst() {
   const isSlim = huidige in sets, c = isSlim ? kleuren[huidige] : kleurVan(huidige);
   $('hoofd').style.setProperty('--c', c);
-  $('titel').textContent = isSlim ? titels[huidige] : naamVan(huidige);
+  $('titel').textContent = isSlim ? titels[huidige] : metEmoji(huidige);
+  $('lijstbewerk').hidden = isSlim;
+  $('sorteer').value = sortKeuze;
   $('titel').style.color = c;
   $('nieuw').hidden = huidige === 'voltooid';
   let html = '';
   if (huidige === 'gepland') {
     const per = {};
     for (const t of sets.gepland()) (per[t.deadline] = per[t.deadline] || []).push(t);
-    html = Object.keys(per).sort().map(d => `<li class="groep">${esc(datumTekst(d))}</li>` + per[d].map(t => regel(t, true)).join('')).join('');
+    html = Object.keys(per).sort().map(d => `<li class="groep">${esc(datumTekst(d))}</li>` + opVolgorde(per[d]).map(t => regel(t, true)).join('')).join('');
   } else if (huidige === 'alle') {
-    html = lijsten.map(l => { const r = sets.alle().filter(t => t.project_slug === l.slug); return r.length ? `<li class="groep" style="--c:${esc(l.kleur || KLEUREN[0])}">${esc(l.naam)}</li>` + r.map(t => regel(t, false)).join('') : ''; }).join('');
+    html = lijsten.map(l => { const r = sets.alle().filter(t => t.project_slug === l.slug); return r.length ? `<li class="groep" style="--c:${esc(l.kleur || KLEUREN[0])}">${esc((l.emoji ? l.emoji + ' ' : '') + l.naam)}</li>` + opVolgorde(r).map(t => regel(t, false)).join('') : ''; }).join('');
   } else if (isSlim) {
-    html = sets[huidige]().map(t => regel(t, true)).join('');
+    html = (huidige === 'voltooid' ? sets.voltooid() : opVolgorde(sets[huidige]())).map(t => regel(t, true)).join('');
   } else {
-    html = open().filter(t => t.project_slug === huidige).sort(sorteer).map(t => regel(t, false)).join('');
+    html = opVolgorde(open().filter(t => t.project_slug === huidige)).map(t => regel(t, false)).join('');
   }
   $('taken').innerHTML = html || `<li class="leeg">${huidige === 'voltooid' ? 'Nog niks klaar' : 'Niks te doen hier'}</li>`;
 }
@@ -138,7 +150,9 @@ function begroeting() {
 function kies(lijst) { huidige = lijst; $('app').classList.add('lijst-open'); render(); window.scrollTo(0, 0); }
 $('zij').addEventListener('click', e => { const b = e.target.closest('button[data-lijst]'); if (b) kies(b.dataset.lijst); });
 $('terug').onclick = () => { $('app').classList.remove('lijst-open'); };
-$('pop').onclick = () => startTour();
+function knipoog(root) { (root || document).querySelectorAll('.popwrap').forEach(w => { const k = w.querySelector('.knip'); [w, k].forEach(x => { if (!x) return; x.style.animation = 'none'; void x.offsetWidth; x.style.animation = ''; }); }); }
+$('pop').onclick = () => knipoog($('pop'));
+setInterval(() => { if (!document.hidden && $('tour').hidden) knipoog($('pop')); }, 25000);
 
 /* ---------- acties ---------- */
 const info = t => { $('info').textContent = t; clearTimeout(info.t); if (t) info.t = setTimeout(() => { $('info').textContent = ''; }, 6000); };
@@ -190,19 +204,39 @@ $('verwijder').onclick = async () => {
 /* nieuwe lijst */
 $('kleuren').innerHTML = KLEUREN.map((k, i) => `<button type="button" data-kleur="${k}" style="background:${k}" class="${i ? '' : 'aan'}" aria-label="Kleur ${i + 1}"></button>`).join('');
 $('kleuren').onclick = e => { const b = e.target.closest('[data-kleur]'); if (!b) return; nieuweKleur = b.dataset.kleur; $('kleuren').querySelectorAll('button').forEach(x => x.classList.toggle('aan', x === b)); };
-$('nieuwelijst').onclick = () => { $('lijstform').naam.value = ''; $('lijstblad').showModal(); };
+const EMOJIS = ['', '📚', '🏠', '🛒', '⚽', '🎮', '🎨', '💼', '❤️', '⭐', '🕌', '✈️', '🎂', '🐱', '🎵', '🧹'];
+let bewerkLijst = null;
+$('emojis').innerHTML = EMOJIS.map(e => `<button type="button" data-emoji="${e}" aria-label="${e ? 'Emoji ' + e : 'Geen emoji'}">${e || '—'}</button>`).join('');
+const zetEmojiKnop = v => $('emojis').querySelectorAll('button').forEach(b => b.classList.toggle('aan', b.dataset.emoji === v));
+$('emojis').onclick = e => { const b = e.target.closest('[data-emoji]'); if (!b) return; $('lijstform').emoji.value = b.dataset.emoji; zetEmojiKnop(b.dataset.emoji); };
+$('lijstform').emoji.addEventListener('input', e => zetEmojiKnop(e.target.value.trim()));
+const zetKleurKnop = k => { nieuweKleur = k; $('kleuren').querySelectorAll('button').forEach(x => x.classList.toggle('aan', x.dataset.kleur === k)); };
+function openLijstBlad(l) {
+  bewerkLijst = l || null; const f = $('lijstform');
+  $('lijsttitel').textContent = l ? 'Lijst bewerken' : 'Nieuwe lijst';
+  f.naam.value = l ? l.naam : ''; f.emoji.value = l ? (l.emoji || '') : '';
+  zetEmojiKnop(f.emoji.value); zetKleurKnop(l ? (l.kleur || KLEUREN[0]) : KLEUREN[0]);
+  $('lijstblad').showModal();
+}
+$('nieuwelijst').onclick = () => openLijstBlad(null);
+$('lijstbewerk').onclick = () => { const l = lijsten.find(x => x.slug === huidige); if (l) openLijstBlad(l); };
+$('sorteer').onchange = e => { sortKeuze = e.target.value; try { localStorage.setItem('mtSort', sortKeuze); } catch (x) {} renderLijst(); };
 $('lijstblad').addEventListener('close', async () => {
   if ($('lijstblad').returnValue !== 'bewaar') return;
-  const naam = $('lijstform').naam.value.trim(); if (!naam) return;
-  let slug = naam.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'lijst';
+  const f = $('lijstform'), naam = f.naam.value.trim(), emoji = f.emoji.value.trim().slice(0, 8) || null; if (!naam) return;
+  if (bewerkLijst) {
+    if (await doe(sb.from('projecten').update({ naam, emoji, kleur: nieuweKleur }).eq('id', bewerkLijst.id))) { await laad(); }
+    return;
+  }
+  let slug = naam.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'lijst';
   if (lijsten.some(l => l.slug === slug)) slug += '-' + Date.now().toString(36);
-  if (await doe(sb.from('projecten').insert({ slug, naam, kleur: nieuweKleur, kijkt: true }))) { await laad(); kies(slug); }
+  if (await doe(sb.from('projecten').insert({ slug, naam, emoji, kleur: nieuweKleur, kijkt: true }))) { await laad(); kies(slug); }
 });
 
 /* ---------- gegevens ---------- */
 async function laad() {
   const [p, t] = await Promise.all([
-    sb.from('projecten').select('id,slug,naam,kleur').order('naam'),
+    sb.from('projecten').select('id,slug,naam,kleur,emoji').order('naam'),
     sb.from('taken').select('id,project_slug,titel,notitie,deadline,tijd,klaar,verwijderd,gemaakt'),
   ]);
   const ck = 'mtCache_' + (user && user.id);
@@ -216,7 +250,7 @@ async function laad() {
   if (!DEMO) try { localStorage.setItem(ck, JSON.stringify({ lijsten, taken })); } catch (e) {}
   if (!lijsten.length) {
     await sb.from('projecten').insert({ slug: 'herinneringen', naam: 'Algemeen', kleur: KLEUREN[0], kijkt: true });
-    const r = await sb.from('projecten').select('id,slug,naam,kleur').order('naam'); lijsten = r.data || [];
+    const r = await sb.from('projecten').select('id,slug,naam,kleur,emoji').order('naam'); lijsten = r.data || [];
   }
   for (const s of new Set(taken.map(x => x.project_slug))) if (!lijsten.some(l => l.slug === s)) lijsten.push({ slug: s, naam: s, kleur: KLEUREN[0] });
   render();
@@ -287,53 +321,77 @@ async function bewaarAbo(s) {
 }
 
 
-/* ---------- rondleiding met het poppetje ---------- */
-const naamKort = () => (user && user.user_metadata && user.user_metadata.naam) || '';
-function stappen() {
-  const n = naamKort();
-  return [
-    { el: null, t: 'Hoi' + (n ? ' ' + n : '') + '!', z: 'Ik ben je takenmaatje. Ik laat je in een paar stapjes zien hoe alles werkt. Tik op Volgende.' },
-    { el: () => $('eerst'), t: 'Eerst aan de beurt', z: 'Hier staat wat het eerst moet. Bovenaan staat wat het dringendst is. Is iets te laat, dan wordt de datum rood.' },
-    { el: () => $('eerst').querySelector('.vinkknop'), t: 'Klaar? Tik op het rondje', z: 'Heb je iets gedaan? Tik op het rondje ervoor. Dan zet ik er een vinkje bij en gaat de taak naar Klaar.' },
-    { el: () => $('eerst').querySelector('.tekst'), t: 'Taak veranderen', z: 'Tik op de naam van een taak om de datum, de tijd, de lijst of een notitie te veranderen. Daar kun je hem ook verwijderen.' },
-    { el: () => $('nieuwthuis'), t: 'Nieuwe taak', z: 'Tik hier om een nieuwe taak te maken. Kies een tijd, dan krijg je op dat moment een melding.' },
-    { el: () => document.querySelector('.chips'), t: 'Knopjes om te kiezen', z: 'Vandaag: wat vandaag moet. Gepland: alles met een datum. Alles: al je taken. Klaar: wat je al gedaan hebt.' },
-    { el: () => $('lijsten'), t: 'Je lijsten', z: 'Hier staan je lijsten, bijvoorbeeld School of Thuis. Tik op een lijst om de taken erin te zien.' },
-    { el: () => $('nieuwelijst'), t: 'Nieuwe lijst', z: 'Wil je een eigen lijst? Tik hier, kies een naam en een kleur.' },
-    { el: () => $('meldknop').hidden ? null : $('meldknop'), t: 'Meldingen', z: 'Tik hier en daarna op Sta toe. Dan krijg je een seintje op het moment dat een taak gepland is.' },
-    { el: () => $('syncinfo'), t: 'Wat betekent dit?', z: 'Hier zie je wanneer je laatst op je andere apparaat was. Staat er "Laatst gesynchroniseerd met je iPhone om 19:21"? Dan waren om 19:21 je taken op je iPhone en hier precies hetzelfde. Alles wat je daarna verandert, komt vanzelf op allebei.' },
-    { el: () => $('syncinfo'), t: 'Alleen met internet', z: 'Synchroniseren gebeurt alleen als je internet hebt, via wifi of je mobiele data. Heb je even geen internet? Dan zie je je taken van de laatste keer. Veranderen kan pas weer als je internet hebt. Daarna wordt alles weer gelijk.' },
-    { el: () => $('pop'), t: 'Klaar!', z: 'Zo werkt het. Wil je deze uitleg nog een keer zien? Tik dan op mij, of op Uitleg bekijken onderaan.' },
-  ];
+/* ---------- uitleg door het poppetje: pas als je ergens voor het eerst op tikt ---------- */
+const meta = () => (user && user.user_metadata) || {};
+const maatje = () => meta().maatje || 'je maatje';
+let demoMeta = { tips: [] };
+const gezienTips = () => DEMO ? demoMeta.tips : (meta().tips || []);
+async function bewaarMeta(data) {
+  if (DEMO) { Object.assign(demoMeta, data); if (data.maatje) user.user_metadata.maatje = data.maatje; return; }
+  const r = await sb.auth.updateUser({ data }); if (!r.error && r.data && r.data.user) user = r.data.user;
 }
-let tourStap = 0, tourLijst = [];
-function toonStap() {
-  const s = tourLijst[tourStap], el = s.el ? s.el() : null;
-  $('tourtitel').textContent = s.t; $('tourzin').textContent = s.z;
-  $('tourvolg').textContent = tourStap === tourLijst.length - 1 ? 'Begin' : 'Volgende';
-  $('stippen').textContent = (tourStap + 1) + ' / ' + tourLijst.length;
+const TIPS = [
+  { k: 'pop', sel: '#pop', t: () => 'Dat ben ik, ' + maatje() + '!', z: () => 'Ik help je met je taken. Tik je voor het eerst op iets, dan leg ik eerst uit wat het doet.' },
+  { k: 'nieuw', sel: '#nieuwthuis, #nieuw', t: () => 'Nieuwe taak', z: () => 'Hier maak je een nieuwe taak. Geef hem een naam. Kies je ook een datum en een tijd? Dan krijg je precies op dat moment een melding.' },
+  { k: 'vink', sel: '.vinkknop', t: () => 'Afvinken', z: () => 'Heb je iets gedaan? Tik op het rondje. Dan komt er een vinkje en gaat de taak naar Klaar. Per ongeluk? Bij Klaar tik je hem weer terug.' },
+  { k: 'open', sel: '[data-open]', t: () => 'Taak bekijken', z: () => 'Hier zie je alles van een taak. Je kunt de naam, de datum, de tijd, de lijst en een notitie veranderen, of de taak verwijderen.' },
+  { k: 'chip', sel: '.chip', t: () => 'Knopjes om te kiezen', z: () => 'Vandaag: wat vandaag moet. Gepland: alles met een datum. Alles: al je taken. Klaar: wat je al gedaan hebt.' },
+  { k: 'lijst', sel: '.lijsten button', t: () => 'Je lijsten', z: () => 'Tik op een lijst om alleen de taken van die lijst te zien. Bovenaan kun je de lijst bewerken.' },
+  { k: 'nieuwelijst', sel: '#nieuwelijst', t: () => 'Nieuwe lijst', z: () => 'Maak een eigen lijst, bijvoorbeeld School of Thuis. Geef hem een naam, een kleur en als je wilt een emoji.' },
+  { k: 'bewerk', sel: '#lijstbewerk', t: () => 'Lijst bewerken', z: () => 'Hier verander je de naam, de kleur of de emoji van deze lijst.' },
+  { k: 'sorteer', sel: '#sorteer', t: () => 'Sorteren', z: () => 'Kies hoe je taken op volgorde staan: op datum (wat het eerst moet bovenaan), op naam, nieuwste eerst, of per lijst.' },
+  { k: 'meld', sel: '#meldknop', t: () => 'Meldingen', z: () => 'Tik hierna op Sta toe. Dan geef ik je een seintje op het moment dat een taak gepland staat.' },
+  { k: 'sync', sel: '#syncinfo', t: () => 'Wat betekent dit?', z: () => 'Staat er "Laatst gesynchroniseerd met je iPhone om 19:21"? Dan waren om 19:21 je taken op je iPhone en hier precies hetzelfde. Dat gebeurt alleen als je internet hebt, via wifi of mobiele data. Zonder internet zie je je taken van de laatste keer, maar veranderen kan pas weer met internet.' },
+];
+let tipBezig = null, tipVerder = null;
+function plaatsKaart(el) {
   const gat = $('gat'), kaart = $('tourkaart');
   if (!el || !el.getClientRects().length) { gat.className = 'gat leeg'; gat.removeAttribute('style'); kaart.style.top = ''; kaart.style.bottom = 'calc(24px + env(safe-area-inset-bottom))'; return; }
-  el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  setTimeout(() => {
-    const r = el.getBoundingClientRect(), m = 6;
-    gat.className = 'gat'; gat.style.left = (r.left - m) + 'px'; gat.style.top = (r.top - m) + 'px'; gat.style.width = (r.width + 2 * m) + 'px'; gat.style.height = (r.height + 2 * m) + 'px';
-    if (r.top + r.height / 2 > innerHeight / 2) { kaart.style.bottom = ''; kaart.style.top = 'calc(16px + env(safe-area-inset-top))'; }
-    else { kaart.style.top = ''; kaart.style.bottom = 'calc(24px + env(safe-area-inset-bottom))'; }
-  }, 350);
+  const r = el.getBoundingClientRect(), m = 6;
+  gat.className = 'gat'; gat.style.left = (r.left - m) + 'px'; gat.style.top = (r.top - m) + 'px'; gat.style.width = (r.width + 2 * m) + 'px'; gat.style.height = (r.height + 2 * m) + 'px';
+  if (r.top + r.height / 2 > innerHeight / 2) { kaart.style.bottom = ''; kaart.style.top = 'calc(16px + env(safe-area-inset-top))'; }
+  else { kaart.style.top = ''; kaart.style.bottom = 'calc(24px + env(safe-area-inset-bottom))'; }
 }
-function startTour() {
-  $('app').classList.remove('lijst-open');
-  if (matchMedia('(min-width:760px)').matches) $('app').classList.add('lijst-open');
-  tourLijst = stappen().filter(s => !s.el || s.el());
-  tourStap = 0; $('tour').hidden = false; toonStap(); $('tourvolg').focus();
+function toonKaart(titel, zin, el, knop, naVerder) {
+  $('tourtitel').textContent = titel; $('tourzin').textContent = zin; $('tourvolg').textContent = knop || 'Oké';
+  $('maatjeform').hidden = true; $('tourvolg').disabled = false;
+  $('tour').hidden = false; plaatsKaart(el); tipVerder = naVerder; $('tourvolg').focus();
 }
-function stopTour() { $('tour').hidden = true; try { localStorage.setItem('mtTourGezien', '1'); } catch (e) {} }
-$('tourvolg').onclick = () => { if (tourStap < tourLijst.length - 1) { tourStap++; toonStap(); } else stopTour(); };
-$('tourskip').onclick = stopTour;
-addEventListener('resize', () => { if (!$('tour').hidden) toonStap(); });
-$('uitlegknop').onclick = startTour;
-$('nieuwthuis').onclick = () => { huidige = huidige in { vandaag: 1, gepland: 1, alle: 1, voltooid: 1 } ? 'vandaag' : huidige; openBlad(null); };
+$('tourvolg').onclick = () => { const f = tipVerder; tipVerder = null; $('tour').hidden = true; tipBezig = null; if (f) f(); };
+addEventListener('resize', () => { if (!$('tour').hidden && tipBezig) plaatsKaart(tipBezig); });
+document.addEventListener('click', e => {
+  if (!user || !$('tour').hidden || !$('login').hidden) return;
+  for (const tip of TIPS) {
+    const el = e.target.closest(tip.sel);
+    if (!el || gezienTips().includes(tip.k)) continue;
+    e.preventDefault(); e.stopPropagation();
+    tipBezig = el;
+    toonKaart(tip.t(), tip.z(), el, 'Oké', async () => {
+      await bewaarMeta({ tips: [...gezienTips(), tip.k] });
+      if (tip.k === 'sorteer') { el.focus(); try { el.showPicker && el.showPicker(); } catch (x) {} }
+      else if (tip.k !== 'sync') el.click();
+    });
+    return;
+  }
+}, true);
+// eerste keer: naam voor het poppetje, en uitleggen hoe de uitleg werkt
+function welkom() {
+  if (meta().maatje && !DEMO) return;
+  $('tourtitel').textContent = 'Hoi' + (meta().naam ? ' ' + meta().naam : '') + '! Ik ben je nieuwe takenmaatje.';
+  $('tourzin').textContent = 'Ik heb nog geen naam. Hoe wil je mij noemen?';
+  $('maatjeform').hidden = false; $('maatjeinput').value = ''; $('tourvolg').textContent = 'Verder'; $('tourvolg').disabled = true;
+  $('tour').hidden = false; plaatsKaart(null); setTimeout(() => $('maatjeinput').focus(), 100);
+  tipVerder = async () => {
+    const n = $('maatjeinput').value.trim().slice(0, 20) || 'Maatje';
+    await bewaarMeta({ maatje: n }); toonMaatje();
+    toonKaart('Leuk, vanaf nu heet ik ' + n + '!', 'Ik leg niet alles in één keer uit. Tik je voor het eerst op iets, bijvoorbeeld op de knop Nieuwe taak? Dan vertel ik je eerst wat het doet. Daarna werkt het knopje gewoon.', null, 'Oké, begrijp ik');
+  };
+}
+$('maatjeinput').addEventListener('input', () => { $('tourvolg').disabled = !$('maatjeinput').value.trim(); });
+$('maatjeform').addEventListener('submit', e => { e.preventDefault(); if ($('maatjeinput').value.trim()) $('tourvolg').click(); });
+function toonMaatje() { $('maatjenaam').textContent = meta().maatje || ''; }
+$('uitlegknop').onclick = async () => { await bewaarMeta({ tips: [] }); toonKaart('Ik leg alles opnieuw uit', 'Tik ergens op, dan vertel ik je eerst wat het doet.', null, 'Oké'); };
+$('nieuwthuis').onclick = () => { if (huidige in sets) huidige = 'vandaag'; openBlad(null); };
 
 /* ---------- inloggen ---------- */
 function toonLogin() { $('login').hidden = false; $('app').hidden = true; }
@@ -376,8 +434,7 @@ async function start(sessie) {
   $('login').hidden = true; $('app').hidden = false;
   if (matchMedia('(min-width:760px)').matches) $('app').classList.add('lijst-open');
   await laad();
-  let gezien = false; try { gezien = localStorage.getItem('mtTourGezien') === '1'; } catch (e) {}
-  if (DEMO || !gezien) setTimeout(startTour, 700);
+  toonMaatje(); setTimeout(welkom, 600);
   if (DEMO) { info('Dit is een voorbeeld. Niks wordt opgeslagen.'); return; } luister(); startSW();
 }
 if (!sb) { toonLogin(); $('loginfout').textContent = 'De app kan de server niet bereiken.'; return; }

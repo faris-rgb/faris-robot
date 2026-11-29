@@ -123,3 +123,27 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tourknoppen .link{min-height:44px;font-size:15px}
 .stippen{color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.gat,.tourkaart{transition:none}.tourpop{animation:none}}
+
+.popknop{display:flex;flex-direction:column;align-items:center;flex:none}
+.popknop .pop{cursor:pointer}
+.maatjenaam{font-size:13px;font-weight:800;color:var(--blue);margin-top:-2px}.maatjenaam:empty{display:none}
+.syncinfo{text-align:left;font:inherit;font-size:13px;color:var(--muted);padding:6px 4px;min-height:32px}
+.syncinfo::after{content:" ⓘ";color:var(--blue)}.syncinfo:empty{display:none}
+.balk{justify-content:space-between;gap:8px}
+.balkrechts{display:flex;align-items:center;gap:6px;margin-left:auto}
+.sorteer{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sorteer select{min-height:36px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);padding:0 6px;font-size:14px;color:var(--ink)}
+.lijsten .bol.emoji{background:var(--card)!important;font-size:20px;border:1.5px solid var(--line)}
+.emojis{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.emojis button{width:44px;height:44px;border-radius:12px;background:var(--card);font-size:22px}
+.emojis button.aan{outline:3px solid var(--blue)}
+#maatjeinput{width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:17px;margin-bottom:10px}
+
+/* knipogen */
+.popwrap{position:relative;display:inline-block;line-height:0}
+.popwrap img{width:100%;height:auto;display:block}
+.popwrap .knip{position:absolute;inset:0;opacity:0;animation:knipoog 2.4s steps(1,end) 1}
+.login-pop{width:150px;display:inline-block}
+.tourpop{width:72px}
+@keyframes knipoog{0%{opacity:0}38%{opacity:1}52%{opacity:0}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.popwrap .knip{animation:none}}

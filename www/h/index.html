@@ -15,13 +15,13 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
 <!-- inloggen -->
 <section id="login" class="login" hidden>
-  <img src="poppetje.png" alt="" class="login-pop">
+  <span class="popwrap login-pop"><img src="poppetje.png" alt=""><img src="poppetje-knipoog.png" alt="" class="knip"></span>
   <h1>Mijn taken</h1>
   <p class="sub" id="loginsub">Log in met je gebruikersnaam en wachtwoord.</p>
   <form id="loginform" class="loginform">
@@ -42,7 +42,7 @@
   <aside id="zij" class="zij">
     <header class="welkom">
       <div class="ballon"><b id="hoi">Hoi!</b><span id="samen"></span></div>
-      <img src="poppetje.png" alt="" class="pop" id="pop">
+      <button class="popknop" id="pop" type="button" aria-label="Je takenmaatje"><span class="popwrap pop"><img src="poppetje.png" alt=""><img src="poppetje-knipoog.png" alt="" class="knip"></span><span class="maatjenaam" id="maatjenaam"></span></button>
     </header>
     <nav class="chips" aria-label="Filters">
       <button class="chip" data-lijst="vandaag">Vandaag <span class="n" id="n-vandaag">0</span></button>
@@ -58,16 +58,18 @@
     <div class="zijonder">
       <button class="link" id="nieuwelijst">+ Lijst toevoegen</button>
       <button class="link" id="meldknop" hidden>Meldingen aanzetten</button>
-      <button class="link" id="uitlegknop">Uitleg bekijken</button>
+      <button class="link" id="uitlegknop">Uitleg opnieuw krijgen</button>
       <button class="link stil" id="uitlog">Uitloggen</button>
     </div>
     <p class="info" id="info"></p>
-    <p class="info" id="syncinfo"></p>
+    <button class="info syncinfo" id="syncinfo" type="button"></button>
   </aside>
 
   <!-- lijst -->
   <main id="hoofd" class="hoofd-paneel">
-    <div class="balk"><button class="terug" id="terug">‹ Lijsten</button></div>
+    <div class="balk"><button class="terug" id="terug">‹ Lijsten</button>
+      <div class="balkrechts"><label class="sorteer">Sorteer <select id="sorteer" aria-label="Sorteer taken"><option value="datum">op datum</option><option value="naam">op naam</option><option value="nieuw">nieuwste eerst</option><option value="lijst">per lijst</option></select></label>
+      <button class="link" id="lijstbewerk" type="button" hidden>Bewerk</button></div></div>
     <h1 id="titel" class="titel">Vandaag</h1>
     <ul class="taken" id="taken"></ul>
     <button class="nieuw" id="nieuw"><span class="plus">+</span> Nieuwe herinnering</button>
@@ -94,23 +96,27 @@
 <!-- nieuwe lijst -->
 <dialog id="lijstblad" class="blad">
   <form method="dialog" id="lijstform">
-    <div class="bladkop"><button type="button" class="link" data-sluit="lijstblad">Annuleer</button><b>Nieuwe lijst</b><button value="bewaar" class="link vet">Klaar</button></div>
-    <div class="card form"><input name="naam" placeholder="Naam van de lijst" maxlength="60" required></div>
+    <div class="bladkop"><button type="button" class="link" data-sluit="lijstblad">Annuleer</button><b id="lijsttitel">Nieuwe lijst</b><button value="bewaar" class="link vet">Klaar</button></div>
+    <div class="card form"><input name="naam" placeholder="Naam van de lijst" maxlength="60" required autocorrect="on" spellcheck="true" autocapitalize="sentences"></div>
+    <div class="card form"><label>Emoji (mag leeg)<input name="emoji" maxlength="8" placeholder="geen" aria-label="Emoji voor de lijst"></label></div>
+    <div class="emojis" id="emojis"></div>
     <div class="kleuren" id="kleuren"></div>
   </form>
 </dialog>
 
 <!-- rondleiding -->
+<!-- uitleg door het poppetje -->
 <div id="tour" class="tour" hidden>
-  <div class="gat" id="gat"></div>
+  <div class="gat leeg" id="gat"></div>
   <div class="tourkaart" id="tourkaart" role="dialog" aria-live="polite" aria-label="Uitleg">
-    <img src="poppetje.png" alt="" class="tourpop">
+    <span class="popwrap tourpop"><img src="poppetje.png" alt=""><img src="poppetje-knipoog.png" alt="" class="knip"></span>
     <div class="tourtekst"><b id="tourtitel"></b><p id="tourzin"></p>
-      <div class="tourknoppen"><button class="link stil" id="tourskip">Overslaan</button><span class="stippen" id="stippen"></span><button class="tourvolg" id="tourvolg">Volgende</button></div></div>
+      <form id="maatjeform" hidden><input id="maatjeinput" maxlength="20" placeholder="Typ een naam voor mij" autocomplete="off" autocorrect="off" aria-label="Naam voor je takenmaatje"></form>
+      <div class="tourknoppen"><span></span><button class="tourvolg" id="tourvolg" type="button">Oké</button></div></div>
   </div>
 </div>
 <script src="../vendor/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
