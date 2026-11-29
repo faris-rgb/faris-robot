@@ -104,3 +104,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .kleuren{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:4px 0}
 .kleuren button{width:40px;height:40px;border-radius:50%;border:3px solid transparent}
 .kleuren button.aan{border-color:var(--ink)}
+
+/* nieuwe taak op het overzicht */
+.nieuwthuis{display:flex;align-items:center;gap:8px;color:var(--blue);font-weight:700;min-height:48px;margin-top:6px}
+.nieuwthuis .plus{background:var(--blue)}
+
+/* rondleiding */
+.tour{position:fixed;inset:0;z-index:50}
+.gat{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,10,25,.72);transition:all .3s ease;pointer-events:none}
+.gat.leeg{width:0;height:0;left:50%;top:40%}
+.tourkaart{position:fixed;left:12px;right:12px;max-width:440px;margin:0 auto;background:var(--card);border-radius:20px;padding:14px;display:flex;gap:10px;align-items:flex-end;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:top .3s ease,bottom .3s ease}
+.tourpop{width:84px;height:auto;flex:none;animation:zwaai 2.4s ease-in-out 1}
+.tourtekst{flex:1}
+.tourtekst b{font-size:19px;display:block;margin-bottom:4px}
+.tourtekst p{margin:0 0 10px;font-size:16px;line-height:1.4}
+.tourknoppen{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tourvolg{background:var(--blue);color:#fff;font-weight:700;min-height:44px;padding:0 18px;border-radius:22px}
+.stippen{display:flex;gap:5px}.stippen i{width:7px;height:7px;border-radius:50%;background:var(--line)}.stippen i.aan{background:var(--blue)}
+@media(prefers-reduced-motion:reduce){.gat,.tourkaart{transition:none}.tourpop{animation:none}}

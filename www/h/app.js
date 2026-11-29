@@ -138,7 +138,7 @@ function begroeting() {
 function kies(lijst) { huidige = lijst; $('app').classList.add('lijst-open'); render(); window.scrollTo(0, 0); }
 $('zij').addEventListener('click', e => { const b = e.target.closest('button[data-lijst]'); if (b) kies(b.dataset.lijst); });
 $('terug').onclick = () => { $('app').classList.remove('lijst-open'); };
-$('pop').onclick = () => { const p = $('pop'); p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; };
+$('pop').onclick = () => startTour();
 
 /* ---------- acties ---------- */
 const info = t => { $('info').textContent = t; clearTimeout(info.t); if (t) info.t = setTimeout(() => { $('info').textContent = ''; }, 6000); };
@@ -269,7 +269,7 @@ async function toonMeldknop() {
       const p = await Notification.requestPermission();
       if (p !== 'granted') { info('Meldingen staan uit. Je kunt ze aanzetten in Instellingen → Meldingen.'); return; }
       const s = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
-      if (await bewaarAbo(s)) { knop.hidden = true; info('Meldingen staan aan. Je krijgt een melding 10 minuten voor een herinnering met een tijd, en om 8 uur een overzicht.'); }
+      if (await bewaarAbo(s)) { knop.hidden = true; info('Meldingen staan aan. Je krijgt een melding op het moment dat een taak gepland is.'); }
     } catch (e) { info('Meldingen aanzetten lukte niet.'); }
   };
 }
@@ -278,6 +278,54 @@ async function bewaarAbo(s) {
   if (!j.keys) return false;
   return doe(sb.from('push_abonnementen').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: user.id }, { onConflict: 'endpoint' }));
 }
+
+
+/* ---------- rondleiding met het poppetje ---------- */
+const naamKort = () => (user && user.user_metadata && user.user_metadata.naam) || '';
+function stappen() {
+  const n = naamKort();
+  return [
+    { el: null, t: 'Hoi' + (n ? ' ' + n : '') + '!', z: 'Ik ben je takenmaatje. Ik laat je in een paar stapjes zien hoe alles werkt. Tik op Volgende.' },
+    { el: () => $('eerst'), t: 'Eerst aan de beurt', z: 'Hier staat wat het eerst moet. Bovenaan staat wat het dringendst is. Is iets te laat, dan wordt de datum rood.' },
+    { el: () => $('eerst').querySelector('.vinkknop'), t: 'Klaar? Tik op het rondje', z: 'Heb je iets gedaan? Tik op het rondje ervoor. Dan zet ik er een vinkje bij en gaat de taak naar Klaar.' },
+    { el: () => $('eerst').querySelector('.tekst'), t: 'Taak veranderen', z: 'Tik op de naam van een taak om de datum, de tijd, de lijst of een notitie te veranderen. Daar kun je hem ook verwijderen.' },
+    { el: () => $('nieuwthuis'), t: 'Nieuwe taak', z: 'Tik hier om een nieuwe taak te maken. Kies een tijd, dan krijg je op dat moment een melding.' },
+    { el: () => document.querySelector('.chips'), t: 'Knopjes om te kiezen', z: 'Vandaag: wat vandaag moet. Gepland: alles met een datum. Alles: al je taken. Klaar: wat je al gedaan hebt.' },
+    { el: () => $('lijsten'), t: 'Je lijsten', z: 'Hier staan je lijsten, bijvoorbeeld School of Thuis. Tik op een lijst om de taken erin te zien.' },
+    { el: () => $('nieuwelijst'), t: 'Nieuwe lijst', z: 'Wil je een eigen lijst? Tik hier, kies een naam en een kleur.' },
+    { el: () => $('meldknop').hidden ? null : $('meldknop'), t: 'Meldingen', z: 'Tik hier en daarna op Sta toe. Dan krijg je een seintje op het moment dat een taak gepland is.' },
+    { el: () => $('syncinfo'), t: 'Wat betekent dit?', z: 'Hier zie je wanneer je laatst op je andere apparaat was. Staat er "Laatst gesynchroniseerd met je iPhone om 19:21"? Dan waren om 19:21 je taken op je iPhone en hier precies hetzelfde. Alles wat je daarna verandert, komt vanzelf op allebei.' },
+    { el: () => $('pop'), t: 'Klaar!', z: 'Zo werkt het. Wil je deze uitleg nog een keer zien? Tik dan op mij, of op Uitleg bekijken onderaan.' },
+  ];
+}
+let tourStap = 0, tourLijst = [];
+function toonStap() {
+  const s = tourLijst[tourStap], el = s.el ? s.el() : null;
+  $('tourtitel').textContent = s.t; $('tourzin').textContent = s.z;
+  $('tourvolg').textContent = tourStap === tourLijst.length - 1 ? 'Begin' : 'Volgende';
+  $('stippen').innerHTML = tourLijst.map((_, i) => '<i class="' + (i === tourStap ? 'aan' : '') + '"></i>').join('');
+  const gat = $('gat'), kaart = $('tourkaart');
+  if (!el || !el.getClientRects().length) { gat.className = 'gat leeg'; gat.removeAttribute('style'); kaart.style.top = ''; kaart.style.bottom = 'calc(24px + env(safe-area-inset-bottom))'; return; }
+  el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  setTimeout(() => {
+    const r = el.getBoundingClientRect(), m = 6;
+    gat.className = 'gat'; gat.style.left = (r.left - m) + 'px'; gat.style.top = (r.top - m) + 'px'; gat.style.width = (r.width + 2 * m) + 'px'; gat.style.height = (r.height + 2 * m) + 'px';
+    if (r.top + r.height / 2 > innerHeight / 2) { kaart.style.bottom = ''; kaart.style.top = 'calc(16px + env(safe-area-inset-top))'; }
+    else { kaart.style.top = ''; kaart.style.bottom = 'calc(24px + env(safe-area-inset-bottom))'; }
+  }, 350);
+}
+function startTour() {
+  $('app').classList.remove('lijst-open');
+  if (matchMedia('(min-width:760px)').matches) $('app').classList.add('lijst-open');
+  tourLijst = stappen().filter(s => !s.el || s.el());
+  tourStap = 0; $('tour').hidden = false; toonStap(); $('tourvolg').focus();
+}
+function stopTour() { $('tour').hidden = true; try { localStorage.setItem('mtTourGezien', '1'); } catch (e) {} }
+$('tourvolg').onclick = () => { if (tourStap < tourLijst.length - 1) { tourStap++; toonStap(); } else stopTour(); };
+$('tourskip').onclick = stopTour;
+addEventListener('resize', () => { if (!$('tour').hidden) toonStap(); });
+$('uitlegknop').onclick = startTour;
+$('nieuwthuis').onclick = () => { huidige = huidige in { vandaag: 1, gepland: 1, alle: 1, voltooid: 1 } ? 'vandaag' : huidige; openBlad(null); };
 
 /* ---------- inloggen ---------- */
 function toonLogin() { $('login').hidden = false; $('app').hidden = true; }
@@ -319,7 +367,10 @@ async function start(sessie) {
   if (!user) { toonLogin(); return; }
   $('login').hidden = true; $('app').hidden = false;
   if (matchMedia('(min-width:760px)').matches) $('app').classList.add('lijst-open');
-  await laad(); if (DEMO) { info('Dit is een voorbeeld. Niks wordt opgeslagen.'); return; } luister(); startSW();
+  await laad();
+  let gezien = false; try { gezien = localStorage.getItem('mtTourGezien') === '1'; } catch (e) {}
+  if (DEMO || !gezien) setTimeout(startTour, 700);
+  if (DEMO) { info('Dit is een voorbeeld. Niks wordt opgeslagen.'); return; } luister(); startSW();
 }
 if (!sb) { toonLogin(); $('loginfout').textContent = 'De app kan de server niet bereiken.'; return; }
 sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') start(s); });

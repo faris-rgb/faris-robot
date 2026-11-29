@@ -15,7 +15,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -52,11 +52,13 @@
     </nav>
     <h2 class="kopje">Eerst aan de beurt</h2>
     <ul class="taken card eerst" id="eerst"></ul>
+    <button class="nieuwthuis" id="nieuwthuis"><span class="plus">+</span> Nieuwe taak</button>
     <h2 class="kopje">Mijn lijsten</h2>
     <ul class="lijsten card" id="lijsten"></ul>
     <div class="zijonder">
       <button class="link" id="nieuwelijst">+ Lijst toevoegen</button>
       <button class="link" id="meldknop" hidden>Meldingen aanzetten</button>
+      <button class="link" id="uitlegknop">Uitleg bekijken</button>
       <button class="link stil" id="uitlog">Uitloggen</button>
     </div>
     <p class="info" id="info"></p>
@@ -98,8 +100,17 @@
   </form>
 </dialog>
 
+<!-- rondleiding -->
+<div id="tour" class="tour" hidden>
+  <div class="gat" id="gat"></div>
+  <div class="tourkaart" id="tourkaart" role="dialog" aria-live="polite" aria-label="Uitleg">
+    <img src="poppetje.png" alt="" class="tourpop">
+    <div class="tourtekst"><b id="tourtitel"></b><p id="tourzin"></p>
+      <div class="tourknoppen"><button class="link stil" id="tourskip">Overslaan</button><span class="stippen" id="stippen"></span><button class="tourvolg" id="tourvolg">Volgende</button></div></div>
+  </div>
+</div>
 <script src="../vendor/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
