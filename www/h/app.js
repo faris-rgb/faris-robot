@@ -493,7 +493,11 @@ function toonPuk(code, uitleg) {
 let pukNieuw = '', pukWacht = false; // pukWacht: na aanmelden eerst de PUK-pagina, pas daarna de app
 function toonPukPagina(code) {
   pukNieuw = code; $('pukcodenieuw').textContent = code; $('pukkopienieuw').textContent = 'Kopieer de code';
-  $('login').hidden = true; $('app').hidden = true; $('pukpagina').hidden = false; $('pukverder').focus();
+  $('login').hidden = true; $('app').hidden = true; $('pukpagina').hidden = false;
+  // pas na 10 seconden verder, zodat je echt tijd hebt om de code te bewaren
+  const k = $('pukverder'); let n = 10; k.disabled = true;
+  const tik = () => { if (n > 0) { k.textContent = 'Bewaar je code… nog ' + n + ' seconden'; n--; setTimeout(tik, 1000); } else { k.disabled = false; k.textContent = 'Ik heb hem bewaard, ga verder'; k.focus(); } };
+  tik();
 }
 $('pukverder').onclick = async () => { pukWacht = false; $('pukpagina').hidden = true; if (DEMO) { $('app').hidden = false; return; } start((await sb.auth.getSession()).data.session); };
 function zetModus(m) {
