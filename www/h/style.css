@@ -163,3 +163,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pukblad{padding:22px;text-align:center;max-width:360px}.pukblad h2{margin:0 0 8px}
 .pukcode{font:800 30px/1.2 ui-monospace,Menlo,monospace;letter-spacing:2px;margin:10px 0;color:var(--ink);user-select:all}
 .pukblad .hoofd{width:100%;margin-top:10px}
+.pukvooraf{margin:12px 0;padding:14px;border:2.5px solid #e0731f;border-radius:14px;background:light-dark(#fff4e8,#3a2614);text-align:center}
+.pukwaarschuw{margin:0;font-weight:900;font-size:18px;color:#c2410c}
+.pukvooraf .pukcode{margin:8px 0}
+.pukzin{margin:0 0 10px;font-size:15px;color:var(--ink)}
+.kopieer{min-height:44px;padding:0 18px;border-radius:12px;background:#c2410c;color:#fff;font-weight:800;font-size:16px}
+@keyframes zwaai{0%,100%{transform:rotate(0)}20%{transform:rotate(-10deg)}40%{transform:rotate(9deg)}60%{transform:rotate(-7deg)}80%{transform:rotate(5deg)}}
+.popwrap.zwaait{animation:zwaai .9s ease-in-out;transform-origin:50% 90%}
+@media (prefers-reduced-motion:reduce){.popwrap.zwaait{animation:none}}
+.form input::placeholder{color:var(--muted);opacity:.8}
+#veldnaam{flex-direction:column;align-items:stretch;gap:0;padding-top:10px}#veldnaam input{text-align:left;min-height:38px;width:100%}

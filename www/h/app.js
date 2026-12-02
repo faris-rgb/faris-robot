@@ -152,7 +152,7 @@ function kies(lijst) { huidige = lijst; $('app').classList.add('lijst-open'); re
 $('zij').addEventListener('click', e => { const b = e.target.closest('button[data-lijst]'); if (b) kies(b.dataset.lijst); });
 $('terug').onclick = () => { $('app').classList.remove('lijst-open'); };
 function knipoog(root) { (root || document).querySelectorAll('.popwrap').forEach(w => { const k = w.querySelector('.knip'); [w, k].forEach(x => { if (!x) return; x.style.animation = 'none'; void x.offsetWidth; x.style.animation = ''; }); }); }
-$('pop').onclick = () => knipoog($('pop'));
+$('pop').onclick = () => { const w = $('pop').querySelector('.popwrap'); w.classList.remove('zwaait'); void w.offsetWidth; w.classList.add('zwaait'); knipoog($('pop')); };
 setInterval(() => { if (!document.hidden && $('tour').hidden) knipoog($('pop')); }, 25000);
 
 /* ---------- acties ---------- */
@@ -399,7 +399,7 @@ async function bewaarMeta(data) {
   const r = await sb.auth.updateUser({ data }); if (!r.error && r.data && r.data.user) user = r.data.user;
 }
 const TIPS = [
-  { k: 'pop', sel: '#pop', t: () => 'Dat ben ik, ' + maatje() + '!', z: () => 'Ik help je met je taken. Tik je voor het eerst op iets, dan leg ik eerst uit wat het doet.' },
+  { k: 'pop', sel: '#pop', t: () => 'Dat ben ik, ' + maatje() + '!', z: () => 'Ik help je met je taken. Als je op me klikt, zwaai ik naar je.' },
   { k: 'nieuw', sel: '#nieuwthuis, #nieuw', t: () => 'Nieuwe taak', z: () => 'Hier maak je een nieuwe taak. Geef hem een naam. Kies je ook een datum en een tijd? Dan krijg je precies op dat moment een melding.' },
   { k: 'vink', sel: '.vinkknop', t: () => 'Afvinken', z: () => 'Heb je iets gedaan? Tik op het rondje. Dan komt er een vinkje en gaat de taak naar Klaar. Per ongeluk? Bij Klaar tik je hem weer terug.' },
   { k: 'open', sel: '[data-open]', t: () => 'Taak bekijken', z: () => 'Hier zie je alles van een taak. Je kunt de naam, de datum, de tijd, de lijst en een notitie veranderen, of de taak verwijderen.' },
@@ -423,11 +423,12 @@ function plaatsKaart(el) {
 function toonKaart(titel, zin, el, knop, naVerder, pose) {
   zetTourPose(pose || null); // de zwaaiende is altijd de uitlegger
   $('tourtitel').textContent = titel; $('tourzin').textContent = zin; $('tourvolg').textContent = knop || 'Oké';
-  $('maatjeform').hidden = true; $('tourvolg').disabled = false;
+  $('maatjeform').hidden = true; $('tourvolg').disabled = false; $('tourskip').hidden = true;
   $('tour').hidden = false; tipVerder = naVerder; $('tourvolg').focus();
   if (el && el.getClientRects().length) { plaatsKaart(null); el.scrollIntoView({ block: 'center' }); setTimeout(() => plaatsKaart(el), 120); } else plaatsKaart(null);
 }
 $('tourvolg').onclick = () => { const f = tipVerder; tipVerder = null; $('tour').hidden = true; tipBezig = null; if (f) f(); };
+$('tourskip').onclick = () => { $('maatjeinput').value = ''; $('tourvolg').disabled = false; $('tourvolg').click(); };
 addEventListener('resize', () => { if (!$('tour').hidden && tipBezig) plaatsKaart(tipBezig); });
 document.addEventListener('click', e => {
   if (!user || !$('tour').hidden || !$('login').hidden) return;
@@ -454,7 +455,20 @@ function welkom() {
   tipVerder = async () => {
     const n = $('maatjeinput').value.trim().slice(0, 20) || 'Maatje';
     await bewaarMeta({ maatje: n }); toonMaatje();
-    toonKaart('Leuk, vanaf nu heet ik ' + n + '!', 'Ik leg niet alles in één keer uit. Tik je voor het eerst op iets, bijvoorbeeld op de knop Nieuwe taak? Dan vertel ik je eerst wat het doet. Daarna werkt het knopje gewoon.', null, 'Oké, begrijp ik');
+    // Stap 2: hoe mag ik jou noemen? (overslaan mag)
+    $('tourtitel').textContent = 'Leuk, vanaf nu heet ik ' + n + '!';
+    $('tourzin').textContent = 'Ik noem jou nu ' + (meta().naam || 'nog niks') + '. Wil je dat ik je anders noem? Typ het hieronder. Anders kun je dit overslaan.';
+    $('maatjeinput').value = ''; $('maatjeinput').placeholder = 'Hoe mag ik je noemen?'; $('maatjeform').hidden = false;
+    $('tourvolg').textContent = 'Opslaan'; $('tourvolg').disabled = true; $('tourskip').hidden = false;
+    $('tour').hidden = false; plaatsKaart(null); setTimeout(() => $('maatjeinput').focus(), 100);
+    tipVerder = async () => {
+      const nieuw = $('maatjeinput').value.trim().slice(0, 30);
+      $('maatjeinput').placeholder = 'Typ een naam voor mij';
+      await bewaarMeta(nieuw ? { naam: nieuw, tips: [...(meta().tips || []), 'pop'] } : { tips: [...(meta().tips || []), 'pop'] });
+      // Stap 3: dat ben ik
+      toonKaart('Dat ben ik!', 'Hier zie je mij altijd. Als je op me klikt, zwaai ik naar je.', $('pop'), 'Leuk!', () =>
+        toonKaart((nieuw ? 'Oké ' + nieuw + '! ' : '') + 'Ik leg niet alles in één keer uit', 'Tik je voor het eerst op iets, bijvoorbeeld op de knop Nieuwe taak? Dan vertel ik je eerst wat het doet. Daarna werkt het knopje gewoon.', null, 'Oké, begrijp ik'));
+    };
   };
 }
 $('maatjeinput').addEventListener('input', () => { $('tourvolg').disabled = !$('maatjeinput').value.trim(); });
@@ -475,8 +489,12 @@ async function pukServer(body) {
 function toonPuk(code, uitleg) {
   $('pukcode').textContent = code; $('pukuitleg').textContent = uitleg; $('pukblad').showModal();
 }
+let pukNieuw = '';
+function maakPukCode() { const b = crypto.getRandomValues(new Uint8Array(12)); const c = Array.from(b, x => x % 10).join(''); return c.slice(0, 4) + '-' + c.slice(4, 8) + '-' + c.slice(8); }
 function zetModus(m) {
   modus = m; aanmelden = m === 'nieuw';
+  if (m === 'nieuw') { pukNieuw = maakPukCode(); $('pukcodenieuw').textContent = pukNieuw; $('pukkopienieuw').textContent = 'Kopieer de code'; }
+  $('pukvooraf').hidden = m !== 'nieuw';
   const f = $('loginform'), T = {
     in: ['Inloggen', 'Log in met je e-mailadres en wachtwoord.'],
     nieuw: ['Account maken', 'Kies een gebruikersnaam, vul je e-mailadres in en kies een wachtwoord. Alleen jij ziet je taken.'],
@@ -496,6 +514,7 @@ function zetModus(m) {
 $('wissel').onclick = () => { pukVan = null; zetModus(modus === 'in' ? 'nieuw' : 'in'); };
 $('vergeten').onclick = () => { $('logingoed').textContent = 'Typ je e-mailadres en daarna je PUK-code (zoals 1234-5678-9012) in het vak Wachtwoord. Klik dan op Inloggen.'; $('loginform').ww.focus(); };
 $('pukok').onclick = () => $('pukblad').close();
+$('pukkopienieuw').onclick = async () => { try { await navigator.clipboard.writeText(pukNieuw); $('pukkopienieuw').textContent = 'Gekopieerd ✓'; } catch (e) { $('pukkopienieuw').textContent = 'Kopiëren lukte niet, schrijf hem op'; } };
 $('pukkopie').onclick = async () => { try { await navigator.clipboard.writeText($('pukcode').textContent); $('pukkopie').textContent = 'Gekopieerd ✓'; } catch (e) {} };
 $('nieuwepuk').onclick = async () => {
   if (!confirm('Een nieuwe PUK-code maken? Je oude PUK-code werkt dan niet meer.')) return;
@@ -534,8 +553,8 @@ $('loginform').addEventListener('submit', async e => {
   }
   if (!r.data.session) return fout('Account gemaakt, maar inloggen lukte nog niet. Probeer in te loggen.');
   if (modus === 'nieuw') {
-    const p = await sb.rpc('maak_puk');
-    if (!p.error) toonPuk(p.data, 'Wachtwoord vergeten? Typ dan bij inloggen deze code in het vak Wachtwoord. Dan kies je een nieuw wachtwoord en blijven al je taken bewaard.');
+    const p = await sb.rpc('zet_puk', { p_code: pukNieuw });
+    if (p.error) { const q = await sb.rpc('maak_puk'); if (!q.error) toonPuk(q.data, 'Je reset-code van het aanmeldscherm kon niet bewaard worden. Dit is je echte reset-code: bewaar hem goed.'); }
   }
 });
 $('uitlog').onclick = async () => { await sb.auth.signOut(); };
