@@ -447,6 +447,7 @@ document.addEventListener('click', e => {
 }, true);
 // eerste keer: naam voor het poppetje, en uitleggen hoe de uitleg werkt
 function welkom() {
+  if (!$('pukpagina').hidden) { setTimeout(welkom, 800); return; }
   if (meta().maatje && !DEMO) return;
   $('tourtitel').textContent = 'Hoi' + (meta().naam ? ' ' + meta().naam : '') + '! Ik ben je nieuwe takenmaatje.';
   $('tourzin').textContent = 'Ik heb nog geen naam. Hoe wil je mij noemen?';
@@ -489,12 +490,14 @@ async function pukServer(body) {
 function toonPuk(code, uitleg) {
   $('pukcode').textContent = code; $('pukuitleg').textContent = uitleg; $('pukblad').showModal();
 }
-let pukNieuw = '';
-function maakPukCode() { const b = crypto.getRandomValues(new Uint8Array(12)); const c = Array.from(b, x => x % 10).join(''); return c.slice(0, 4) + '-' + c.slice(4, 8) + '-' + c.slice(8); }
+let pukNieuw = '', pukWacht = false; // pukWacht: na aanmelden eerst de PUK-pagina, pas daarna de app
+function toonPukPagina(code) {
+  pukNieuw = code; $('pukcodenieuw').textContent = code; $('pukkopienieuw').textContent = 'Kopieer de code';
+  $('login').hidden = true; $('app').hidden = true; $('pukpagina').hidden = false; $('pukverder').focus();
+}
+$('pukverder').onclick = async () => { pukWacht = false; $('pukpagina').hidden = true; if (DEMO) { $('app').hidden = false; return; } start((await sb.auth.getSession()).data.session); };
 function zetModus(m) {
   modus = m; aanmelden = m === 'nieuw';
-  if (m === 'nieuw') { pukNieuw = maakPukCode(); $('pukcodenieuw').textContent = pukNieuw; $('pukkopienieuw').textContent = 'Kopieer de code'; }
-  $('pukvooraf').hidden = m !== 'nieuw';
   const f = $('loginform'), T = {
     in: ['Inloggen', 'Log in met je e-mailadres en wachtwoord.'],
     nieuw: ['Account maken', 'Kies een gebruikersnaam, vul je e-mailadres in en kies een wachtwoord. Alleen jij ziet je taken.'],
@@ -536,10 +539,12 @@ $('loginform').addEventListener('submit', async e => {
     return;
   }
   if (modus === 'nieuw' && naam.length < 2) return fout('Kies een gebruikersnaam van minstens 2 tekens.');
+  if (modus === 'nieuw') pukWacht = true;
   const r = modus === 'nieuw'
     ? await sb.auth.signUp({ email, password, options: { data: { naam } } })
     : await sb.auth.signInWithPassword({ email, password });
   if (r.error) {
+    pukWacht = false;
     const m = r.error.message || '';
     if (modus === 'in' && lijktPuk(password) && /invalid login|credentials/i.test(m)) {
       const c = await pukServer({ email, puk: password });
@@ -551,10 +556,11 @@ $('loginform').addEventListener('submit', async e => {
       : /invalid/i.test(m) && /email/i.test(m) ? 'Dit e-mailadres klopt niet. Kijk of je het goed hebt getypt.'
       : /password/i.test(m) ? 'Kies een wachtwoord van minstens 6 tekens.' : m);
   }
-  if (!r.data.session) return fout('Account gemaakt, maar inloggen lukte nog niet. Probeer in te loggen.');
+  if (!r.data.session) { pukWacht = false; return fout('Account gemaakt, maar inloggen lukte nog niet. Probeer in te loggen.'); }
   if (modus === 'nieuw') {
-    const p = await sb.rpc('zet_puk', { p_code: pukNieuw });
-    if (p.error) { const q = await sb.rpc('maak_puk'); if (!q.error) toonPuk(q.data, 'Je reset-code van het aanmeldscherm kon niet bewaard worden. Dit is je echte reset-code: bewaar hem goed.'); }
+    const p = await sb.rpc('maak_puk'); // de server maakt voor elke gebruiker een eigen, willekeurige code
+    if (p.error) { pukWacht = false; info('Je PUK-code maken lukte niet. Maak er een via Instellingen → Nieuwe PUK-code maken.'); start(r.data.session); return; }
+    toonPukPagina(p.data);
   }
 });
 $('uitlog').onclick = async () => { await sb.auth.signOut(); };
@@ -564,12 +570,13 @@ async function start(sessie) {
   const id = sessie ? sessie.user.id : '';
   if (id === gestart && id) return; gestart = id;
   user = sessie ? sessie.user : null;
+  if (pukWacht && user) { gestart = ''; return; } // eerst de PUK-pagina
   if (!user) { toonLogin(); return; }
   $('login').hidden = true; $('app').hidden = false;
   if (matchMedia('(min-width:760px)').matches) $('app').classList.add('lijst-open');
   await laad();
   toonMaatje(); setTimeout(welkom, 600);
-  if (DEMO) { info('Dit is een voorbeeld. Niks wordt opgeslagen.'); return; } luister(); startSW();
+  if (DEMO) { info('Dit is een voorbeeld. Niks wordt opgeslagen.'); if (/[?&]puk\b/.test(location.search)) toonPukPagina('4821-9930-1275'); return; } luister(); startSW();
 }
 if (!sb) { toonLogin(); $('loginfout').textContent = 'De app kan de server niet bereiken.'; return; }
 sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') start(s); });

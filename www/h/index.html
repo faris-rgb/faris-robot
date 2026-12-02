@@ -31,13 +31,7 @@
       <label id="veldww">Wachtwoord<input name="ww" type="password" autocomplete="current-password" minlength="6" required></label>
     </div>
     <p class="hint" id="hint1" hidden>Zo word je genoemd: met je gebruikersnaam begroet het poppetje je.</p>
-    <p class="hint let" id="hintww" hidden>Let op: onthoud dit wachtwoord goed. Ben je het vergeten? Gebruik dan je reset-code hieronder.</p>
-    <div class="pukvooraf" id="pukvooraf" hidden>
-      <p class="pukwaarschuw">Bewaar goed: dit is je reset-code!</p>
-      <p class="pukcode" id="pukcodenieuw"></p>
-      <p class="pukzin">Wachtwoord vergeten? Voer deze code in het wachtwoordvak in en reset je wachtwoord. Schrijf hem op of maak een screenshot, je ziet hem maar één keer.</p>
-      <button type="button" class="kopieer" id="pukkopienieuw">Kopieer de code</button>
-    </div>
+    <p class="hint let" id="hintww" hidden>Let op: onthoud dit wachtwoord goed. Na het aanmaken krijg je een PUK-code. Daarmee kun je je wachtwoord resetten als je het vergeten bent.</p>
     <p class="hint" id="hint2">Log op een andere telefoon of laptop in met hetzelfde e-mailadres en wachtwoord. Dan zie je daar dezelfde taken.</p>
     <button class="hoofd" id="loginknop">Inloggen</button>
     <button type="button" class="link" id="vergeten">Wachtwoord vergeten? Gebruik je PUK-code</button>
@@ -45,6 +39,20 @@
     <p class="goed" id="logingoed" role="status"></p>
     <p class="fout" id="loginfout" role="alert"></p>
   </form>
+</section>
+
+<!-- PUK-pagina: komt meteen na "Account maken" -->
+<section id="pukpagina" class="login" hidden>
+  <span class="popwrap login-pop"><img src="poppetje.png" alt=""><img src="poppetje-knipoog.png" alt="" class="knip"></span>
+  <h1>Jouw PUK-code</h1>
+  <p class="sub">Je account is gemaakt! Nog één ding:</p>
+  <div class="pukvooraf">
+    <p class="pukwaarschuw">Bewaar goed: dit is je reset-code!</p>
+    <p class="pukcode" id="pukcodenieuw"></p>
+    <p class="pukzin">Wachtwoord vergeten? Voer deze code in het wachtwoordvak in en reset je wachtwoord. Schrijf hem op of maak een screenshot: je ziet hem maar één keer.</p>
+    <button type="button" class="kopieer" id="pukkopienieuw">Kopieer de code</button>
+  </div>
+  <button type="button" class="hoofd" id="pukverder">Ik heb hem bewaard, ga verder</button>
 </section>
 
 <div id="app" class="app" hidden>
@@ -141,6 +149,6 @@
 </div>
 <script src="../vendor/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
