@@ -173,3 +173,4 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media (prefers-reduced-motion:reduce){.popwrap.zwaait{animation:none}}
 .form input::placeholder{color:var(--muted);opacity:.8}
 #veldnaam{flex-direction:column;align-items:stretch;gap:0;padding-top:10px}#veldnaam input{text-align:left;min-height:38px;width:100%}
+.pukvooraf .pukwaarschuw+.pukzin{margin-top:6px}
