@@ -25,6 +25,14 @@ ol{margin:12px 0 0;padding-left:22px}li{margin:6px 0}
 kbd,.menu{font-family:inherit;font-weight:800;background:light-dark(#efeaff,#272a48);border-radius:6px;padding:1px 7px;white-space:nowrap}
 .melding{margin:14px 0 0;color:var(--muted);font-size:15px}
 .qr{display:flex;gap:16px;align-items:center}.qr img{width:150px;height:150px;border-radius:10px;background:#fff;flex:none}
+.keuze{display:grid;gap:10px;margin-bottom:22px}
+.keuze a{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:800;font-size:17px}
+.keuze a span.icoon{font-size:26px;width:34px;text-align:center}
+.keuze a small{display:block;font-weight:600;color:var(--muted);font-size:14px}
+.keuze a:focus-visible,.keuze a:hover{border-color:var(--blue)}
+.code{display:block;margin:8px 0;padding:12px;border-radius:10px;background:#1d1b2e;color:#e8e6ff;font:600 14px/1.4 ui-monospace,Menlo,monospace;word-break:break-all;user-select:all}
+.kopieer{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer}
+details{margin-top:12px}summary{cursor:pointer;font-weight:800;color:var(--blue);min-height:44px;display:flex;align-items:center}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -32,35 +40,63 @@ kbd,.menu{font-family:inherit;font-weight:800;background:light-dark(#efeaff,#272
 <main>
   <div class="kop">
     <img src="../icon-512.png" alt="">
-    <div><h1>Mijn to-do's</h1><p class="sub">Gratis. Je taken op je Mac en je iPhone.</p></div>
+    <div><h1>Mijn to-do's</h1><p class="sub">Gratis. Je taken op je Mac, je iPhone en in je browser.</p></div>
   </div>
 
-  <section class="card">
-    <h2>Op je Mac</h2>
-    <a class="knop" id="download" href="https://github.com/faris-rgb/faris-robot/releases/latest/download/mijn-todos-mac.dmg">⬇︎ Download voor Mac</a>
-    <p class="melding">Gratis. Werkt op Macs met een Apple-chip en met een Intel-chip.</p>
+  <h2>Hoe wil je Mijn to-do's gebruiken?</h2>
+  <nav class="keuze" aria-label="Kies hoe je de app gebruikt">
+    <a href="../"><span class="icoon">🌐</span><span>Gebruik in de browser<small>Meteen beginnen, niks downloaden</small></span></a>
+    <a href="#mac"><span class="icoon">💻</span><span>Download voor Mac<small>Echte app in je Dock en menubalk</small></span></a>
+    <a href="#iphone"><span class="icoon">📱</span><span>Op je iPhone<small>Scan de QR-code</small></span></a>
+  </nav>
+
+  <section class="card" id="mac">
+    <h2>💻 Download voor Mac</h2>
+    <a class="knop" href="https://github.com/faris-rgb/faris-robot/releases/latest/download/mijn-todos-mac.zip">⬇︎ Download voor Mac</a>
+    <p class="melding">Gratis, alleen voor Mac (met een Apple-chip of een Intel-chip).</p>
     <ol>
-      <li>Open het gedownloade bestand <b>mijn-todos-mac.dmg</b> (in je map Downloads).</li>
-      <li>Sleep <b>Mijn to-do's</b> naar de map <b>Apps</b> (Applications).</li>
-      <li>Open de app vanuit Apps. De eerste keer zegt je Mac dat hij de app niet kan controleren. Klik op <span class="menu">Gereed</span>.</li>
-      <li>Ga naar <span class="menu">Systeeminstellingen</span> → <span class="menu">Privacy en beveiliging</span>. Scrol helemaal naar beneden en klik bij Mijn to-do's op <span class="menu">Open toch</span>. Typ je wachtwoord van de Mac.</li>
-      <li>Klaar. Dit hoeft alleen de eerste keer. Log in en klik op <b>Meldingen aanzetten</b>.</li>
+      <li>Klik op <b>Download voor Mac</b>. In Safari staat er daarna meteen <b>Mijn to-do's</b> in je map <b>Downloads</b>. (In Chrome dubbelklik je eerst op <b>mijn-todos-mac.zip</b>.)</li>
+      <li>Open Finder en sleep <b>Mijn to-do's</b> uit <b>Downloads</b> naar <b>Apps</b> (Applications).</li>
+      <li>Open <b>Apps</b> en dubbelklik op <b>Mijn to-do's</b>.</li>
+      <li>Log in of maak een account, en klik onder <b>Instellingen</b> op <b>Meldingen aanzetten</b>. Vraagt je Mac "Mijn to-do's wil je berichten sturen"? Klik dan op <span class="menu">Sta toe</span>.</li>
     </ol>
-    <p class="melding">Waarom die stap? De app is niet door Apple gecontroleerd, want dat kost 99 dollar per jaar. Hij is wel veilig: het is dezelfde app als op de iPhone.</p>
+
+    <details open>
+      <summary>Zegt je Mac dat de app niet geopend kan worden?</summary>
+      <p>Dat komt omdat de app niet door Apple gecontroleerd is (dat kost 99 dollar per jaar). Je kunt hem zelf toestaan:</p>
+      <ol>
+        <li>Klik in de melding op <span class="menu">Gereed</span> (niet op Verplaats naar prullenmand).</li>
+        <li>Open <b>Terminal</b>: druk op <kbd>Cmd</kbd> + <kbd>Spatie</kbd>, typ <b>Terminal</b> en druk op <kbd>Enter</kbd>.</li>
+        <li>Kopieer deze regel, plak hem in Terminal (<kbd>Cmd</kbd> + <kbd>V</kbd>) en druk op <kbd>Enter</kbd>:
+          <code class="code" id="opdracht">xattr -dr com.apple.quarantine "/Applications/Mijn to-do's.app"</code>
+          <button type="button" class="kopieer" id="kopieer">Kopieer de regel</button>
+        </li>
+        <li>Je ziet niks gebeuren: dat is goed. Sluit Terminal en open de app opnieuw vanuit <b>Apps</b>.</li>
+      </ol>
+      <p class="melding">Zegt Terminal "No such file or directory"? Dan staat de app nog niet in Apps: doe eerst stap 2 hierboven.</p>
+      <p class="melding">Liever zonder Terminal? Ga naar <span class="menu">Systeeminstellingen</span> → <span class="menu">Privacy en beveiliging</span>, scrol naar beneden en klik bij Mijn to-do's op <span class="menu">Open toch</span>. Typ je wachtwoord van je Mac.</p>
+    </details>
+    <p class="melding">Sluit je het venster, dan blijft de app aan in de menubalk (voor je meldingen). Helemaal stoppen: <kbd>Cmd</kbd> + <kbd>Q</kbd>.</p>
   </section>
 
-  <section class="card">
-    <h2>Op je iPhone</h2>
+  <section class="card" id="iphone">
+    <h2>📱 Op je iPhone</h2>
     <div class="qr">
       <img src="qr-iphone.png" alt="QR-code voor de app">
       <ol style="margin:0">
         <li>Scan de code met je camera.</li>
         <li>Open de link in <b>Safari</b>.</li>
         <li>Tik op <span class="menu">Deel</span> en dan <span class="menu">Zet op beginscherm</span>.</li>
+        <li>Open de app vanaf je beginscherm en tik onder Instellingen op <b>Meldingen aanzetten</b> → <span class="menu">Sta toe</span>.</li>
       </ol>
     </div>
   </section>
 </main>
-
+<script>
+document.getElementById('kopieer').onclick = async e => {
+  try { await navigator.clipboard.writeText(document.getElementById('opdracht').textContent); e.target.textContent = 'Gekopieerd ✓'; }
+  catch (x) { e.target.textContent = 'Selecteer de regel en kopieer met Cmd+C'; }
+};
+</script>
 </body>
 </html>
