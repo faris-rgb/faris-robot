@@ -15,7 +15,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 
@@ -31,10 +31,10 @@
       <label id="veldww">Wachtwoord<input name="ww" type="password" autocomplete="current-password" minlength="6" required></label>
     </div>
     <p class="hint" id="hint1" hidden>Zo word je genoemd: met je gebruikersnaam begroet het poppetje je.</p>
-    <p class="hint let" id="hintww" hidden>Let op: onthoud dit wachtwoord goed. Ben je het toch vergeten? Dan kun je het resetten via je e-mail.</p>
+    <p class="hint let" id="hintww" hidden>Let op: onthoud dit wachtwoord goed. Na het aanmaken krijg je een PUK-code. Daarmee kun je je wachtwoord resetten als je het vergeten bent.</p>
     <p class="hint" id="hint2">Log op een andere telefoon of laptop in met hetzelfde e-mailadres en wachtwoord. Dan zie je daar dezelfde taken.</p>
     <button class="hoofd" id="loginknop">Inloggen</button>
-    <button type="button" class="link" id="vergeten">Wachtwoord vergeten? Reset het</button>
+    <button type="button" class="link" id="vergeten">Wachtwoord vergeten? Gebruik je PUK-code</button>
     <button type="button" class="link" id="wissel">Nog geen account? Maak er een</button>
     <p class="goed" id="logingoed" role="status"></p>
     <p class="fout" id="loginfout" role="alert"></p>
@@ -65,6 +65,7 @@
     <h2 class="kopje">Instellingen</h2>
     <div class="card instellingen">
       <button class="instelrij" id="meldknop" hidden>Meldingen aanzetten</button>
+      <button class="instelrij" id="nieuwepuk">Nieuwe PUK-code maken</button>
       <button class="instelrij" id="uitlegknop">Uitleg opnieuw krijgen</button>
       <button class="instelrij stil" id="uitlog">Uitloggen</button>
     </div>
@@ -85,6 +86,14 @@
 </div>
 
 <!-- taak bewerken -->
+<dialog id="pukblad" class="blad pukblad" aria-labelledby="puktitel">
+  <h2 id="puktitel">Jouw PUK-code</h2>
+  <p class="pukcode" id="pukcode"></p>
+  <p class="hint let">Schrijf hem op of maak een screenshot. Je ziet hem maar één keer!</p>
+  <p class="hint" id="pukuitleg"></p>
+  <button type="button" class="link" id="pukkopie">Kopieer de code</button>
+  <button type="button" class="hoofd" id="pukok">Ik heb hem bewaard</button>
+</dialog>
 <dialog id="blad" class="blad">
   <form method="dialog" id="bladform">
     <div class="bladkop"><button type="button" class="link" data-sluit="blad">Annuleer</button><b id="bladtitel">Details</b><button value="bewaar" class="link vet" id="bewaar">Klaar</button></div>
@@ -126,6 +135,6 @@
 </div>
 <script src="../vendor/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

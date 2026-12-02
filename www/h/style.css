@@ -160,3 +160,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .hint.let{color:#b4541a;font-weight:700}
 .goed{color:#2f7d4f;font-weight:700;margin:6px 0 0;min-height:0}
 .goed:empty{display:none}
+.pukblad{padding:22px;text-align:center;max-width:360px}.pukblad h2{margin:0 0 8px}
+.pukcode{font:800 30px/1.2 ui-monospace,Menlo,monospace;letter-spacing:2px;margin:10px 0;color:var(--ink);user-select:all}
+.pukblad .hoofd{width:100%;margin-top:10px}

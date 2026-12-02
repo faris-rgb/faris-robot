@@ -465,47 +465,55 @@ $('nieuwthuis').onclick = () => { if (huidige in sets) huidige = 'vandaag'; open
 
 /* ---------- inloggen ---------- */
 function toonLogin() { $('login').hidden = false; $('app').hidden = true; }
-// Modi: 'in' inloggen, 'nieuw' account maken, 'reset' reset-mail vragen, 'herstel' nieuw wachtwoord kiezen (via de link in de mail).
-const RESET_TERUG = 'https://faris-rgb.github.io/faris-robot/h/'; // ook vanuit de Mac-app: de link in de mail opent de webversie
-let modus = 'in', herstel = /type=recovery/.test(location.hash);
+// Modi: 'in' inloggen, 'nieuw' account maken, 'herstel' nieuw wachtwoord kiezen na een goede PUK-code.
+let modus = 'in', pukVan = null; // pukVan = { email, puk } zolang je een nieuw wachtwoord kiest
+const lijktPuk = w => /^\s*\d{4}[\s-]?\d{4}[\s-]?\d{4}\s*$/.test(w);
+async function pukServer(body) {
+  const r = await fetch(cfg.supabaseUrl + '/functions/v1/puk-herstel', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey }, body: JSON.stringify(body) });
+  return { status: r.status, ...(await r.json().catch(() => ({}))) };
+}
+function toonPuk(code, uitleg) {
+  $('pukcode').textContent = code; $('pukuitleg').textContent = uitleg; $('pukblad').showModal();
+}
 function zetModus(m) {
   modus = m; aanmelden = m === 'nieuw';
   const f = $('loginform'), T = {
     in: ['Inloggen', 'Log in met je e-mailadres en wachtwoord.'],
     nieuw: ['Account maken', 'Kies een gebruikersnaam, vul je e-mailadres in en kies een wachtwoord. Alleen jij ziet je taken.'],
-    reset: ['Stuur reset-mail', 'Vul je e-mailadres in. Je krijgt een mail met een link om een nieuw wachtwoord te kiezen.'],
-    herstel: ['Wachtwoord opslaan', 'Kies een nieuw wachtwoord. Al je taken blijven gewoon bewaard.'],
+    herstel: ['Wachtwoord opslaan', 'Je PUK-code klopt! Kies een nieuw wachtwoord. Al je taken blijven gewoon bewaard.'],
   }[m];
   $('loginknop').textContent = T[0]; $('loginsub').textContent = T[1];
   $('veldnaam').hidden = $('hint1').hidden = m !== 'nieuw'; f.gebruiker.required = m === 'nieuw';
   $('veldmail').hidden = m === 'herstel'; f.email.required = m !== 'herstel';
-  $('veldww').hidden = m === 'reset'; f.ww.required = m !== 'reset';
   $('veldww').firstChild.textContent = m === 'herstel' ? 'Nieuw wachtwoord' : 'Wachtwoord';
-  f.ww.autocomplete = m === 'in' ? 'current-password' : 'new-password';
-  $('hintww').hidden = !(m === 'nieuw' || m === 'herstel');
-  $('hint2').hidden = m === 'reset' || m === 'herstel';
+  f.ww.autocomplete = m === 'in' ? 'current-password' : 'new-password'; if (m === 'herstel') f.ww.value = '';
+  $('hintww').hidden = m !== 'nieuw';
+  $('hint2').hidden = m === 'herstel';
   $('vergeten').hidden = m !== 'in';
-  $('wissel').hidden = m === 'herstel';
   $('wissel').textContent = m === 'in' ? 'Nog geen account? Maak er een' : m === 'nieuw' ? 'Heb je al een account? Log in' : 'Terug naar inloggen';
   $('loginfout').textContent = ''; $('logingoed').textContent = '';
 }
-$('wissel').onclick = () => zetModus(modus === 'in' ? 'nieuw' : 'in');
-$('vergeten').onclick = () => { const m = $('loginform').email.value; zetModus('reset'); $('loginform').email.value = m; $('loginform').email.focus(); };
+$('wissel').onclick = () => { pukVan = null; zetModus(modus === 'in' ? 'nieuw' : 'in'); };
+$('vergeten').onclick = () => { $('logingoed').textContent = 'Typ je e-mailadres en daarna je PUK-code (zoals 1234-5678-9012) in het vak Wachtwoord. Klik dan op Inloggen.'; $('loginform').ww.focus(); };
+$('pukok').onclick = () => $('pukblad').close();
+$('pukkopie').onclick = async () => { try { await navigator.clipboard.writeText($('pukcode').textContent); $('pukkopie').textContent = 'Gekopieerd ✓'; } catch (e) {} };
+$('nieuwepuk').onclick = async () => {
+  if (!confirm('Een nieuwe PUK-code maken? Je oude PUK-code werkt dan niet meer.')) return;
+  const r = await sb.rpc('maak_puk'); if (r.error) return info('Dat lukte niet: ' + r.error.message);
+  toonPuk(r.data, 'Dit is je nieuwe PUK-code. Je oude werkt niet meer.');
+};
 $('loginform').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target; $('loginfout').textContent = ''; $('logingoed').textContent = '';
   const email = f.email.value.trim().toLowerCase(), password = f.ww.value, naam = f.gebruiker.value.trim();
   const fout = t => { $('loginfout').textContent = t; };
-  if (modus === 'reset') {
-    const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: RESET_TERUG });
-    if (r.error) return fout(/rate|seconds/i.test(r.error.message) ? 'Even wachten: je kunt over een minuut opnieuw een mail vragen.' : 'Dat lukte niet: ' + r.error.message);
-    $('logingoed').textContent = 'Gelukt! Als er een account is met dit e-mailadres, krijg je zo een mail. Kijk ook in je spam.';
-    return;
-  }
   if (modus === 'herstel') {
-    const r = await sb.auth.updateUser({ password });
-    if (r.error) return fout(/password/i.test(r.error.message) ? 'Kies een wachtwoord van minstens 6 tekens.' : 'Dat lukte niet: ' + r.error.message);
-    herstel = false; history.replaceState(null, '', location.pathname); zetModus('in');
-    toast('Nieuw wachtwoord opgeslagen!', 'hart'); start((await sb.auth.getSession()).data.session);
+    if (password.length < 6) return fout('Kies een wachtwoord van minstens 6 tekens.');
+    const r = await pukServer({ ...pukVan, wachtwoord: password });
+    if (!r.ok) return fout(r.status === 429 ? 'Te vaak geprobeerd. Wacht een uur en probeer het opnieuw.' : 'Dat lukte niet. Probeer het opnieuw.');
+    const mail = pukVan.email; pukVan = null; zetModus('in');
+    const s2 = await sb.auth.signInWithPassword({ email: mail, password });
+    if (s2.error) return fout('Je wachtwoord is veranderd. Log nu in met je nieuwe wachtwoord.');
+    if (r.puk) toonPuk(r.puk, 'Je oude PUK-code is gebruikt. Dit is je nieuwe: bewaar hem goed.');
     return;
   }
   if (modus === 'nieuw' && naam.length < 2) return fout('Kies een gebruikersnaam van minstens 2 tekens.');
@@ -514,12 +522,21 @@ $('loginform').addEventListener('submit', async e => {
     : await sb.auth.signInWithPassword({ email, password });
   if (r.error) {
     const m = r.error.message || '';
-    return fout(/already|registered|exists/i.test(m) ? 'Er is al een account met dit e-mailadres. Log in, of reset je wachtwoord.'
-      : /invalid login|credentials/i.test(m) ? 'E-mailadres of wachtwoord klopt niet.'
+    if (modus === 'in' && lijktPuk(password) && /invalid login|credentials/i.test(m)) {
+      const c = await pukServer({ email, puk: password });
+      if (c.ok) { pukVan = { email, puk: password }; zetModus('herstel'); f.ww.focus(); return; }
+      if (c.status === 429) return fout('Te vaak geprobeerd. Wacht een uur en probeer het opnieuw.');
+    }
+    return fout(/already|registered|exists/i.test(m) ? 'Er is al een account met dit e-mailadres. Log in.'
+      : /invalid login|credentials/i.test(m) ? 'E-mailadres, wachtwoord of PUK-code klopt niet.'
       : /invalid/i.test(m) && /email/i.test(m) ? 'Dit e-mailadres klopt niet. Kijk of je het goed hebt getypt.'
       : /password/i.test(m) ? 'Kies een wachtwoord van minstens 6 tekens.' : m);
   }
-  if (!r.data.session) fout('Account gemaakt, maar inloggen lukte nog niet. Probeer in te loggen.');
+  if (!r.data.session) return fout('Account gemaakt, maar inloggen lukte nog niet. Probeer in te loggen.');
+  if (modus === 'nieuw') {
+    const p = await sb.rpc('maak_puk');
+    if (!p.error) toonPuk(p.data, 'Wachtwoord vergeten? Typ dan bij inloggen deze code in het vak Wachtwoord. Dan kies je een nieuw wachtwoord en blijven al je taken bewaard.');
+  }
 });
 $('uitlog').onclick = async () => { await sb.auth.signOut(); };
 
@@ -528,7 +545,6 @@ async function start(sessie) {
   const id = sessie ? sessie.user.id : '';
   if (id === gestart && id) return; gestart = id;
   user = sessie ? sessie.user : null;
-  if (herstel && user) { gestart = ''; toonLogin(); zetModus('herstel'); return; }
   if (!user) { toonLogin(); return; }
   $('login').hidden = true; $('app').hidden = false;
   if (matchMedia('(min-width:760px)').matches) $('app').classList.add('lijst-open');
@@ -537,6 +553,6 @@ async function start(sessie) {
   if (DEMO) { info('Dit is een voorbeeld. Niks wordt opgeslagen.'); return; } luister(); startSW();
 }
 if (!sb) { toonLogin(); $('loginfout').textContent = 'De app kan de server niet bereiken.'; return; }
-sb.auth.onAuthStateChange((ev, s) => { if (ev === 'PASSWORD_RECOVERY') { herstel = true; start(s); } else if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') start(s); });
+sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') start(s); });
 sb.auth.getSession().then(({ data }) => start(data.session));
 })();
