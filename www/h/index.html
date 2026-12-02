@@ -15,7 +15,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -23,16 +23,20 @@
 <section id="login" class="login" hidden>
   <span class="popwrap login-pop"><img src="poppetje.png" alt=""><img src="poppetje-knipoog.png" alt="" class="knip"></span>
   <h1>Mijn to-do's</h1>
-  <p class="sub" id="loginsub">Log in met je gebruikersnaam en wachtwoord.</p>
+  <p class="sub" id="loginsub">Log in met je e-mailadres en wachtwoord.</p>
   <form id="loginform" class="loginform">
     <div class="card form">
-      <label>Gebruikersnaam<input name="gebruiker" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" required></label>
-      <label>Wachtwoord<input name="ww" type="password" autocomplete="current-password" minlength="6" required></label>
+      <label id="veldnaam" hidden>Gebruikersnaam<input name="gebruiker" autocomplete="nickname" maxlength="30"></label>
+      <label id="veldmail">E-mailadres<input name="email" type="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+      <label id="veldww">Wachtwoord<input name="ww" type="password" autocomplete="current-password" minlength="6" required></label>
     </div>
-    <p class="hint" id="hint1">Zo word je genoemd: met je gebruikersnaam begroet het poppetje je.</p>
-    <p class="hint">Log op een andere telefoon of laptop in met dezelfde gebruikersnaam en hetzelfde wachtwoord. Dan zie je daar dezelfde taken.</p>
+    <p class="hint" id="hint1" hidden>Zo word je genoemd: met je gebruikersnaam begroet het poppetje je.</p>
+    <p class="hint let" id="hintww" hidden>Let op: onthoud dit wachtwoord goed. Ben je het toch vergeten? Dan kun je het resetten via je e-mail.</p>
+    <p class="hint" id="hint2">Log op een andere telefoon of laptop in met hetzelfde e-mailadres en wachtwoord. Dan zie je daar dezelfde taken.</p>
     <button class="hoofd" id="loginknop">Inloggen</button>
+    <button type="button" class="link" id="vergeten">Wachtwoord vergeten? Reset het</button>
     <button type="button" class="link" id="wissel">Nog geen account? Maak er een</button>
+    <p class="goed" id="logingoed" role="status"></p>
     <p class="fout" id="loginfout" role="alert"></p>
   </form>
 </section>
@@ -122,6 +126,6 @@
 </div>
 <script src="../vendor/supabase.js"></script>
 <script src="../config.js"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

@@ -465,33 +465,61 @@ $('nieuwthuis').onclick = () => { if (huidige in sets) huidige = 'vandaag'; open
 
 /* ---------- inloggen ---------- */
 function toonLogin() { $('login').hidden = false; $('app').hidden = true; }
-function zetModus(nieuw) {
-  aanmelden = nieuw;
-  $('loginknop').textContent = nieuw ? 'Account maken' : 'Inloggen';
-  $('wissel').textContent = nieuw ? 'Heb je al een account? Log in' : 'Nog geen account? Maak er een';
-  $('loginsub').textContent = nieuw ? 'Kies een gebruikersnaam en een wachtwoord. Alleen jij ziet je taken.' : 'Log in met je gebruikersnaam en wachtwoord.';
-  $('loginform').ww.autocomplete = nieuw ? 'new-password' : 'current-password';
+// Modi: 'in' inloggen, 'nieuw' account maken, 'reset' reset-mail vragen, 'herstel' nieuw wachtwoord kiezen (via de link in de mail).
+const RESET_TERUG = 'https://faris-rgb.github.io/faris-robot/h/'; // ook vanuit de Mac-app: de link in de mail opent de webversie
+let modus = 'in', herstel = /type=recovery/.test(location.hash);
+function zetModus(m) {
+  modus = m; aanmelden = m === 'nieuw';
+  const f = $('loginform'), T = {
+    in: ['Inloggen', 'Log in met je e-mailadres en wachtwoord.'],
+    nieuw: ['Account maken', 'Kies een gebruikersnaam, vul je e-mailadres in en kies een wachtwoord. Alleen jij ziet je taken.'],
+    reset: ['Stuur reset-mail', 'Vul je e-mailadres in. Je krijgt een mail met een link om een nieuw wachtwoord te kiezen.'],
+    herstel: ['Wachtwoord opslaan', 'Kies een nieuw wachtwoord. Al je taken blijven gewoon bewaard.'],
+  }[m];
+  $('loginknop').textContent = T[0]; $('loginsub').textContent = T[1];
+  $('veldnaam').hidden = $('hint1').hidden = m !== 'nieuw'; f.gebruiker.required = m === 'nieuw';
+  $('veldmail').hidden = m === 'herstel'; f.email.required = m !== 'herstel';
+  $('veldww').hidden = m === 'reset'; f.ww.required = m !== 'reset';
+  $('veldww').firstChild.textContent = m === 'herstel' ? 'Nieuw wachtwoord' : 'Wachtwoord';
+  f.ww.autocomplete = m === 'in' ? 'current-password' : 'new-password';
+  $('hintww').hidden = !(m === 'nieuw' || m === 'herstel');
+  $('hint2').hidden = m === 'reset' || m === 'herstel';
+  $('vergeten').hidden = m !== 'in';
+  $('wissel').hidden = m === 'herstel';
+  $('wissel').textContent = m === 'in' ? 'Nog geen account? Maak er een' : m === 'nieuw' ? 'Heb je al een account? Log in' : 'Terug naar inloggen';
+  $('loginfout').textContent = ''; $('logingoed').textContent = '';
 }
-// Supabase wil een e-mailadres; van de gebruikersnaam maken we een vast intern adres.
-const sleutelNaam = n => n.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9._-]+/g, '');
-const internMail = n => sleutelNaam(n) + '@gebruiker.mijntaken.example';
-$('wissel').onclick = () => zetModus(!aanmelden);
+$('wissel').onclick = () => zetModus(modus === 'in' ? 'nieuw' : 'in');
+$('vergeten').onclick = () => { const m = $('loginform').email.value; zetModus('reset'); $('loginform').email.value = m; $('loginform').email.focus(); };
 $('loginform').addEventListener('submit', async e => {
-  e.preventDefault(); const f = e.target; $('loginfout').textContent = '';
-  const naam = f.gebruiker.value.trim(), password = f.ww.value;
-  if (sleutelNaam(naam).length < 2) { $('loginfout').textContent = 'Kies een gebruikersnaam van minstens 2 letters of cijfers.'; return; }
-  const email = internMail(naam);
-  const r = aanmelden
+  e.preventDefault(); const f = e.target; $('loginfout').textContent = ''; $('logingoed').textContent = '';
+  const email = f.email.value.trim().toLowerCase(), password = f.ww.value, naam = f.gebruiker.value.trim();
+  const fout = t => { $('loginfout').textContent = t; };
+  if (modus === 'reset') {
+    const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: RESET_TERUG });
+    if (r.error) return fout(/rate|seconds/i.test(r.error.message) ? 'Even wachten: je kunt over een minuut opnieuw een mail vragen.' : 'Dat lukte niet: ' + r.error.message);
+    $('logingoed').textContent = 'Gelukt! Als er een account is met dit e-mailadres, krijg je zo een mail. Kijk ook in je spam.';
+    return;
+  }
+  if (modus === 'herstel') {
+    const r = await sb.auth.updateUser({ password });
+    if (r.error) return fout(/password/i.test(r.error.message) ? 'Kies een wachtwoord van minstens 6 tekens.' : 'Dat lukte niet: ' + r.error.message);
+    herstel = false; history.replaceState(null, '', location.pathname); zetModus('in');
+    toast('Nieuw wachtwoord opgeslagen!', 'hart'); start((await sb.auth.getSession()).data.session);
+    return;
+  }
+  if (modus === 'nieuw' && naam.length < 2) return fout('Kies een gebruikersnaam van minstens 2 tekens.');
+  const r = modus === 'nieuw'
     ? await sb.auth.signUp({ email, password, options: { data: { naam } } })
     : await sb.auth.signInWithPassword({ email, password });
   if (r.error) {
     const m = r.error.message || '';
-    $('loginfout').textContent = /already|registered|exists/i.test(m) ? 'Deze gebruikersnaam is al bezet. Kies een andere, of log in.'
-      : /invalid/i.test(m) ? 'Gebruikersnaam of wachtwoord klopt niet.'
-      : /password/i.test(m) ? 'Kies een wachtwoord van minstens 6 tekens.' : m;
-    return;
+    return fout(/already|registered|exists/i.test(m) ? 'Er is al een account met dit e-mailadres. Log in, of reset je wachtwoord.'
+      : /invalid login|credentials/i.test(m) ? 'E-mailadres of wachtwoord klopt niet.'
+      : /invalid/i.test(m) && /email/i.test(m) ? 'Dit e-mailadres klopt niet. Kijk of je het goed hebt getypt.'
+      : /password/i.test(m) ? 'Kies een wachtwoord van minstens 6 tekens.' : m);
   }
-  if (!r.data.session) $('loginfout').textContent = 'Account gemaakt, maar inloggen lukte nog niet. Probeer in te loggen.';
+  if (!r.data.session) fout('Account gemaakt, maar inloggen lukte nog niet. Probeer in te loggen.');
 });
 $('uitlog').onclick = async () => { await sb.auth.signOut(); };
 
@@ -500,6 +528,7 @@ async function start(sessie) {
   const id = sessie ? sessie.user.id : '';
   if (id === gestart && id) return; gestart = id;
   user = sessie ? sessie.user : null;
+  if (herstel && user) { gestart = ''; toonLogin(); zetModus('herstel'); return; }
   if (!user) { toonLogin(); return; }
   $('login').hidden = true; $('app').hidden = false;
   if (matchMedia('(min-width:760px)').matches) $('app').classList.add('lijst-open');
@@ -508,6 +537,6 @@ async function start(sessie) {
   if (DEMO) { info('Dit is een voorbeeld. Niks wordt opgeslagen.'); return; } luister(); startSW();
 }
 if (!sb) { toonLogin(); $('loginfout').textContent = 'De app kan de server niet bereiken.'; return; }
-sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') start(s); });
+sb.auth.onAuthStateChange((ev, s) => { if (ev === 'PASSWORD_RECOVERY') { herstel = true; start(s); } else if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') start(s); });
 sb.auth.getSession().then(({ data }) => start(data.session));
 })();

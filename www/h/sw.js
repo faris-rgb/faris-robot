@@ -1,6 +1,6 @@
 // Service worker: maakt de app offline te openen en toont pushmeldingen.
-const CACHE = 'herinneringen-v23';
-const BESTANDEN = ['./', 'index.html', 'style.css?v=11', 'app.js?v=19', 'poppetje.png', 'poppetje-knipoog.png', 'icon-192.png', 'apple-touch-icon.png', 'poses/idee.png', 'poses/lijst.png', 'poses/hart.png', 'poses/sterren.png', 'poses/juichen.png', 'poses/aureool.png', 'poses/schouders.png', '../vendor/supabase.js', '../config.js'];
+const CACHE = 'herinneringen-v24';
+const BESTANDEN = ['./', 'index.html', 'style.css?v=12', 'app.js?v=20', 'poppetje.png', 'poppetje-knipoog.png', 'icon-192.png', 'apple-touch-icon.png', 'poses/idee.png', 'poses/lijst.png', 'poses/hart.png', 'poses/sterren.png', 'poses/juichen.png', 'poses/aureool.png', 'poses/schouders.png', '../vendor/supabase.js', '../config.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BESTANDEN)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
