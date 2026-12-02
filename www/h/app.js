@@ -361,7 +361,7 @@ async function startSW() {
 async function toonMeldknop() {
   const knop = $('meldknop');
   if (!swReg || !('PushManager' in window) || !('Notification' in window)) {
-    if (isIOS && !standalone()) { knop.hidden = false; knop.textContent = 'Meldingen: zet me eerst op je beginscherm'; knop.onclick = () => info('Tik in Safari op het deel-icoon en kies "Zet op beginscherm". Open de app daarna vanaf je beginscherm.'); }
+    if (isIOS && !standalone()) { knop.hidden = false; knop.textContent = 'Meldingen: zet me eerst op je beginscherm'; knop.onclick = () => info('Tik in je browser op het deel-icoon en kies "Zet op beginscherm". Open de app daarna vanaf je beginscherm.'); }
     return;
   }
   let sub = null; try { sub = await swReg.pushManager.getSubscription(); } catch (e) {}
